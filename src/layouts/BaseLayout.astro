@@ -1,0 +1,47 @@
+---
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  activeSection?: 'feed' | 'unison' | 'music' | 'about';
+}
+
+const {
+  title = 'Superior.Mor — Творческий хаб, роман «Unison», музыка',
+  description = 'Официальный сайт Superior.Mor: публикация глав романа «Unison», треков, стихов, озвучек и творческих заметок.',
+  activeSection = 'feed',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="ru" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <!-- Google Fonts: Inter & Literata -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-[#09090b] text-zinc-200">
+    <Header activeSection={activeSection} />
+
+    <main class="flex-1 w-full max-w-4xl mx-auto px-4 py-8">
+      <slot />
+    </main>
+
+    <Footer />
+  </body>
+</html>

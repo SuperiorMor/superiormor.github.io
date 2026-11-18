@@ -1,0 +1,118 @@
+---
+import YouTubeEmbed from './YouTubeEmbed.astro';
+
+interface Props {
+  title?: string;
+  publishedAt: Date;
+  tags?: string[];
+  pinned?: boolean;
+  isPoem?: boolean;
+  youtubeId?: string;
+  vkVideoUrl?: string;
+  slug: string;
+}
+
+const {
+  title,
+  publishedAt,
+  tags = [],
+  pinned = false,
+  isPoem = false,
+  youtubeId,
+  vkVideoUrl,
+  slug,
+} = Astro.props;
+
+const formattedDate = new Intl.DateTimeFormat('ru-RU', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+}).format(publishedAt);
+---
+
+<article
+  id={slug}
+  class={`rounded-2xl border transition-all duration-200 relative overflow-hidden ${
+    pinned
+      ? 'border-purple-600/50 bg-gradient-to-b from-purple-950/20 via-zinc-900/60 to-zinc-900/30 shadow-lg shadow-purple-950/20'
+      : 'border-zinc-800/80 bg-zinc-900/40 hover:border-zinc-700/80'
+  }`}
+>
+  <!-- Верхний блок поста (как в Telegram) -->
+  <div class="p-4 sm:p-5">
+    <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center gap-3">
+        <!-- Аватарка автора -->
+        <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-purple-700 via-indigo-600 to-purple-400 p-[2px] shadow-sm">
+          <div class="w-full h-full rounded-full bg-zinc-950 flex items-center justify-center text-xs font-bold text-white">
+            SM
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-semibold text-sm text-zinc-100">Superior.Mor</span>
+            <span class="text-zinc-500 text-xs">•</span>
+            <span class="text-xs text-zinc-500 font-mono">{formattedDate}</span>
+          </div>
+          <span class="text-[11px] text-zinc-500">творческий дневник</span>
+        </div>
+      </div>
+
+      <!-- Бейдж закрепа -->
+      {pinned && (
+        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-950/80 border border-purple-700/50 text-[11px] font-medium text-purple-300">
+          <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+            <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/>
+          </svg>
+          <span>Закреплено</span>
+        </div>
+      )}
+    </div>
+
+    <!-- Заголовок заметки (если есть) -->
+    {title && (
+      <h2 class="text-lg sm:text-xl font-bold text-white tracking-tight mb-3">
+        {title}
+      </h2>
+    )}
+
+    <!-- Основное тело поста -->
+    <div class={`prose-custom ${isPoem ? 'poem-content italic font-serif text-zinc-200' : ''}`}>
+      <slot />
+    </div>
+
+    <!-- YouTube-видео при наличии -->
+    {youtubeId && <YouTubeEmbed id={youtubeId} />}
+
+    <!-- VK видео ссылка при наличии -->
+    {vkVideoUrl && (
+      <div class="my-3">
+        <a
+          href={vkVideoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-zinc-800/80 hover:bg-zinc-800 text-xs font-medium text-sky-300 border border-zinc-700 transition-colors"
+        >
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+            <path d="M10 8.64L15.27 12 10 15.36V8.64M8 5v14l11-7L8 5z"/>
+          </svg>
+          <span>Смотреть в VK Видео</span>
+        </a>
+      </div>
+    )}
+
+    <!-- Теги в стиле ТГ -->
+    {tags.length > 0 && (
+      <div class="flex flex-wrap gap-1.5 mt-4 pt-3 border-t border-zinc-800/50">
+        {tags.map((tag) => (
+          <span class="text-xs text-purple-400/90 hover:text-purple-300 font-mono transition-colors">
+            #{tag.replace(/^#/, '')}
+          </span>
+        ))}
+      </div>
+    )}
+  </div>
+</article>

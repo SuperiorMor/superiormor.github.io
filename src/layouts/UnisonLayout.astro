@@ -1,0 +1,182 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  currentChapter?: number;
+  part?: number;
+}
+
+const {
+  title,
+  description = 'Роман «Unison» — читать онлайн в официальном ридере Superior.Mor',
+  currentChapter,
+  part = 1,
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="ru" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title} | «Unison»</title>
+    <meta name="description" content={description} />
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;1,7..72,400&family=JetBrains+Mono:wght@400&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="reader-body bg-[#0a0a0f] text-zinc-300 min-h-screen flex flex-col font-serif selection:bg-purple-900 selection:text-white transition-colors duration-200">
+    <!-- Индикатор прогресса чтения -->
+    <div id="reading-progress" class="fixed top-0 left-0 h-1 bg-gradient-to-r from-purple-600 to-indigo-400 z-50 w-0 transition-all duration-75"></div>
+
+    <!-- Верхняя панель ридера -->
+    <header class="sticky top-0 z-40 w-full border-b border-zinc-800/60 bg-[#0a0a0f]/90 backdrop-blur-md font-sans">
+      <div class="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <a
+            href="/"
+            class="text-zinc-400 hover:text-white transition-colors text-sm flex items-center gap-1"
+            title="На главный хаб"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+            <span class="hidden sm:inline">Хаб</span>
+          </a>
+
+          <span class="text-zinc-600">/</span>
+
+          <a
+            href="/unison"
+            class="font-bold text-sm tracking-tight text-purple-300 hover:text-purple-200 transition-colors flex items-center gap-1.5"
+          >
+            <span>«Unison»</span>
+            {currentChapter !== undefined && (
+              <span class="text-xs px-2 py-0.5 rounded bg-purple-950 text-purple-300 font-mono border border-purple-800/40">
+                {currentChapter === 0 ? 'Пролог' : `Глава ${currentChapter}`}
+              </span>
+            )}
+          </a>
+        </div>
+
+        <!-- Кнопки управления чтением (Размер шрифта, Тема) -->
+        <div class="flex items-center gap-2">
+          <!-- Размер шрифта -->
+          <div class="flex items-center bg-zinc-900/80 rounded-lg p-0.5 border border-zinc-800 text-xs">
+            <button
+              id="font-decrease"
+              class="px-2 py-1 hover:text-white text-zinc-400 rounded transition-colors"
+              title="Уменьшить шрифт"
+            >
+              A-
+            </button>
+            <button
+              id="font-increase"
+              class="px-2 py-1 hover:text-white text-zinc-400 rounded transition-colors font-semibold"
+              title="Увеличить шрифт"
+            >
+              A+
+            </button>
+          </div>
+
+          <!-- Переключатель цветового режима (Тёмный, Сепия) -->
+          <button
+            id="theme-toggle"
+            class="p-2 rounded-lg bg-zinc-900/80 border border-zinc-800 text-zinc-400 hover:text-white text-xs transition-colors"
+            title="Сменить тему чтения"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Основной контейнер книги -->
+    <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
+      <slot />
+    </main>
+
+    <!-- Нижняя навигация -->
+    <footer class="w-full border-t border-zinc-800/60 bg-[#0a0a0f] py-8 text-center text-xs text-zinc-500 font-sans">
+      <div class="max-w-3xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <span>«Unison» © Superior.Mor</span>
+        <div class="flex gap-4">
+          <a href="/unison" class="hover:text-purple-300">Оглавление</a>
+          <a href="/" class="hover:text-white">Главный хаб</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Скрипт ридера: индикатор прогресса + настройка шрифта/темы -->
+    <script is:inline>
+      // 1. Прогресс чтения
+      window.addEventListener('scroll', () => {
+        const winScroll = document.documentElement.scrollTop || document.body.scrollTop;
+        const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        const scrolled = (winScroll / height) * 100;
+        const bar = document.getElementById('reading-progress');
+        if (bar) bar.style.width = scrolled + '%';
+      });
+
+      // 2. Размер шрифта
+      let fontSize = parseInt(localStorage.getItem('unison-font-size') || '18');
+      const applyFontSize = () => {
+        const content = document.querySelector('.reader-content');
+        if (content) content.style.fontSize = fontSize + 'px';
+      };
+      applyFontSize();
+
+      document.getElementById('font-increase')?.addEventListener('click', () => {
+        if (fontSize < 24) {
+          fontSize += 2;
+          localStorage.setItem('unison-font-size', fontSize);
+          applyFontSize();
+        }
+      });
+
+      document.getElementById('font-decrease')?.addEventListener('click', () => {
+        if (fontSize > 14) {
+          fontSize -= 2;
+          localStorage.setItem('unison-font-size', fontSize);
+          applyFontSize();
+        }
+      });
+
+      // 3. Переключатель сепии
+      let isSepia = localStorage.getItem('unison-theme') === 'sepia';
+      const applyTheme = () => {
+        if (isSepia) {
+          document.body.classList.add('bg-[#1a1714]', 'text-[#d6c9b8]');
+          document.body.classList.remove('bg-[#0a0a0f]', 'text-zinc-300');
+        } else {
+          document.body.classList.remove('bg-[#1a1714]', 'text-[#d6c9b8]');
+          document.body.classList.add('bg-[#0a0a0f]', 'text-zinc-300');
+        }
+      };
+      applyTheme();
+
+      document.getElementById('theme-toggle')?.addEventListener('click', () => {
+        isSepia = !isSepia;
+        localStorage.setItem('unison-theme', isSepia ? 'sepia' : 'dark');
+        applyTheme();
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,105 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+
+const chapters = await getCollection('unison');
+const sortedChapters = chapters.sort((a, b) => {
+  if (a.data.part !== b.data.part) return a.data.part - b.data.part;
+  return a.data.chapter - b.data.chapter;
+});
+
+const firstChapter = sortedChapters[0];
+---
+
+<BaseLayout activeSection="unison" title="«Unison» — Роман Superior.Mor" description="Читать роман «Unison» онлайн. Официальное издание автора.">
+  <div class="space-y-10 max-w-3xl mx-auto">
+    <!-- Шапка книги -->
+    <div class="text-center space-y-4 pt-4 pb-6 border-b border-zinc-800/80">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/80 border border-purple-700/50 text-xs font-mono text-purple-300">
+        <span>Роман в процессе написания</span>
+      </div>
+
+      <h1 class="text-4xl sm:text-5xl font-black text-white tracking-tight font-serif">
+        «Unison»
+      </h1>
+
+      <p class="text-xs uppercase tracking-[0.25em] text-zinc-500 font-mono">
+        Автор: Superior.Mor
+      </p>
+
+      <p class="text-zinc-300 text-sm sm:text-base leading-relaxed max-w-xl mx-auto font-serif italic pt-2">
+        «Когда всё вокруг распадается на шум и диссонанс, остаётся единственный ориентир — частота, на которой звучит твоя собственная душа.»
+      </p>
+
+      {firstChapter && (
+        <div class="pt-4">
+          <a
+            href={`/unison/${firstChapter.slug}`}
+            class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-medium text-sm transition-all shadow-xl shadow-purple-950/40"
+          >
+            <span>Начать чтение ({firstChapter.data.chapter === 0 ? 'Пролог' : 'Глава 1'})</span>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </a>
+        </div>
+      )}
+    </div>
+
+    <!-- Аннотация / О романе -->
+    <section class="rounded-2xl border border-zinc-800/80 bg-zinc-900/30 p-6 space-y-3 font-sans">
+      <h2 class="text-base font-bold text-white tracking-tight flex items-center gap-2">
+        <svg class="w-4 h-4 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        </svg>
+        <span>О произведении</span>
+      </h2>
+      <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+        «Unison» — многослойная история о границах восприятия, поиске смысла и резонансе человека с миром, погружённым в холодный технологический и экзистенциальный полумрак. Новые фрагменты и главы публикуются на этой странице по мере завершения работы.
+      </p>
+    </section>
+
+    <!-- Оглавление -->
+    <div class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl font-bold text-white tracking-tight font-serif">
+          Оглавление
+        </h2>
+        <span class="text-xs text-zinc-500 font-mono">
+          Всего глав: {sortedChapters.length}
+        </span>
+      </div>
+
+      <div class="divide-y divide-zinc-800/60 rounded-2xl border border-zinc-800/80 bg-zinc-900/40 overflow-hidden font-sans">
+        {sortedChapters.map((chapter) => (
+          <a
+            href={`/unison/${chapter.slug}`}
+            class="flex items-center justify-between p-4 sm:p-5 hover:bg-zinc-800/40 transition-colors group"
+          >
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-mono text-purple-400 font-semibold">
+                  {chapter.data.chapter === 0 ? 'Пролог' : `Глава ${chapter.data.chapter}`}
+                </span>
+                {chapter.data.subtitle && (
+                  <span class="text-xs text-zinc-500">• {chapter.data.subtitle}</span>
+                )}
+              </div>
+              <h3 class="text-base font-medium text-white group-hover:text-purple-300 transition-colors">
+                {chapter.data.title}
+              </h3>
+            </div>
+
+            <div class="flex items-center gap-4 text-xs text-zinc-500">
+              <span class="hidden sm:inline font-mono">~{chapter.data.readTimeMinutes} мин чтения</span>
+              <svg class="w-4 h-4 text-zinc-600 group-hover:text-purple-400 group-hover:translate-x-1 transition-all" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 18l6-6-6-6"/>
+              </svg>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </div>
+</BaseLayout>

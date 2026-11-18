@@ -1,0 +1,107 @@
+---
+import { getCollection } from 'astro:content';
+import UnisonLayout from '../../layouts/UnisonLayout.astro';
+
+export async function getStaticPaths() {
+  const chapters = await getCollection('unison');
+  const sortedChapters = chapters.sort((a, b) => {
+    if (a.data.part !== b.data.part) return a.data.part - b.data.part;
+    return a.data.chapter - b.data.chapter;
+  });
+
+  return sortedChapters.map((chapter, index) => {
+    const prev = index > 0 ? sortedChapters[index - 1] : null;
+    const next = index < sortedChapters.length - 1 ? sortedChapters[index + 1] : null;
+
+    return {
+      params: { slug: chapter.slug },
+      props: { chapter, prev, next },
+    };
+  });
+}
+
+const { chapter, prev, next } = Astro.props;
+const { Content } = await chapter.render();
+---
+
+<UnisonLayout
+  title={chapter.data.title}
+  currentChapter={chapter.data.chapter}
+  part={chapter.data.part}
+>
+  <article class="space-y-8">
+    <!-- Заголовок главы -->
+    <header class="text-center space-y-3 pb-8 border-b border-zinc-800/80 font-sans">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/80 text-purple-300 border border-purple-800/50 text-xs font-mono">
+        <span>Часть {chapter.data.part} • {chapter.data.chapter === 0 ? 'Пролог' : `Глава ${chapter.data.chapter}`}</span>
+      </div>
+
+      <h1 class="text-3xl sm:text-4xl md:text-5xl font-black text-white tracking-tight font-serif">
+        {chapter.data.title}
+      </h1>
+
+      {chapter.data.subtitle && (
+        <p class="text-zinc-400 text-sm font-serif italic pt-1">
+          {chapter.data.subtitle}
+        </p>
+      )}
+
+      <div class="flex items-center justify-center gap-3 text-xs text-zinc-500 pt-2 font-mono">
+        <span>~{chapter.data.readTimeMinutes} мин чтения</span>
+      </div>
+    </header>
+
+    <!-- Текст главы (ридер) -->
+    <div class="reader-content prose-custom font-serif text-lg leading-relaxed space-y-6 pt-2">
+      <Content />
+    </div>
+
+    <!-- Завершение главы и навигация -->
+    <div class="pt-12 mt-12 border-t border-zinc-800/80 font-sans">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+        {prev ? (
+          <a
+            href={`/unison/${prev.slug}`}
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-700 text-sm transition-all"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+            <span>{prev.data.chapter === 0 ? 'Пролог' : `Глава ${prev.data.chapter}`}</span>
+          </a>
+        ) : (
+          <div class="hidden sm:block"></div>
+        )}
+
+        <a
+          href="/unison"
+          class="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-purple-300 font-medium transition-colors"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+          </svg>
+          <span>К оглавлению «Unison»</span>
+        </a>
+
+        {next ? (
+          <a
+            href={`/unison/${next.slug}`}
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-medium text-sm transition-all shadow-lg shadow-purple-950/40"
+          >
+            <span>Глава {next.data.chapter}</span>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </a>
+        ) : (
+          <span class="text-xs text-zinc-500 italic">Следующая глава пишется...</span>
+        )}
+      </div>
+    </div>
+  </article>
+</UnisonLayout>
