@@ -88,7 +88,7 @@
       }
 
       /* -----------------------------------------
-         Sticky Top Header (fades in after Hero)
+         Sticky Top Header (formed by swept sand)
          ----------------------------------------- */
       .top-bar {
         position: fixed;
@@ -100,19 +100,27 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: var(--deep-ink-veil);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-        border-bottom: 1px solid var(--aged-parchment-12);
-        opacity: 0;
         pointer-events: none;
-        will-change: opacity;
+      }
+
+      .top-bar__sand {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: calc(var(--header-h) + 24px);
+        pointer-events: none;
+        z-index: 1;
       }
 
       .top-bar__brand {
+        position: relative;
+        z-index: 2;
         display: inline-flex;
         align-items: center;
         text-decoration: none;
+        opacity: 0;
+        will-change: opacity;
       }
 
       .top-bar__logo {
@@ -352,12 +360,13 @@
     </style>
   </head>
   <body class="is-locked">
-    <!-- Sticky Header (fades in after Hero scrolls out) -->
+    <!-- Sticky Header (formed from swept Aged Parchment sand with Deep Ink logo) -->
     <header class="top-bar" id="topBar" aria-hidden="true">
-      <a class="top-bar__brand" href="#top" aria-label="SUPERIOR•MOR — в начало">
+      <canvas class="top-bar__sand" id="topBarCanvas" aria-hidden="true"></canvas>
+      <a class="top-bar__brand" id="topBarBrand" href="#top" aria-label="SUPERIOR•MOR — в начало">
         <img
           class="top-bar__logo"
-          src="/assets/wordmark.svg"
+          src="/assets/wordmark-ink.svg"
           width="4096"
           height="632"
           alt="SUPERIOR•MOR"
@@ -438,11 +447,14 @@
         const wordmark = document.getElementById("wordmark");
         const wordmarkImg = document.getElementById("wordmarkImg");
         const topBar = document.getElementById("topBar");
+        const topBarCanvas = document.getElementById("topBarCanvas");
+        const topBarBrand = document.getElementById("topBarBrand");
         const heroMeta = document.getElementById("heroMeta");
         const dustCanvas = document.getElementById("dustCanvas");
 
         const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const ctx = reducedMotion ? null : dustCanvas.getContext("2d", { alpha: true });
+        const tbCtx = reducedMotion ? null : topBarCanvas.getContext("2d", { alpha: true });
 
         // Aged Parchment RGB (#E5D3B4)
         const COLOR_R = 229;
@@ -480,6 +492,17 @@
         let prevDirtyTop = 0;
         let prevDirtyBottom = -1;
         let wasExactRest = false;
+
+        // Top-bar swept-sand canvas buffers
+        let tbW = 0;
+        let tbH = 0;
+        let tbHeaderPx = 0;
+        let tbImgData = null;
+        let tbBuf8 = null;
+        let tbBuf32 = null;
+        let tbColThreshold = new Float32Array(0);
+        let tbSolidDrawn = false;
+        let tbCleared = true;
 
         // Scroll lock & monotonic dispersion state
         let isScrollLocked = true;
@@ -805,13 +828,151 @@
           prevDirtyBottom = maxY;
         }
 
+        function initTopBarCanvas() {
+          if (reducedMotion || !tbCtx) return;
+          const vw = window.innerWidth;
+          const barHeightCss = parseFloat(getComputedStyle(topBar).height) || 64;
+          const totalHeightCss = barHeightCss + 24;
+          const tbDpr = Math.min(window.devicePixelRatio || 1, 2);
+
+          tbW = Math.max(1, Math.round(vw * tbDpr));
+          tbH = Math.max(1, Math.round(totalHeightCss * tbDpr));
+          tbHeaderPx = Math.round(barHeightCss * tbDpr);
+
+          if (topBarCanvas.width !== tbW || topBarCanvas.height !== tbH) {
+            topBarCanvas.width = tbW;
+            topBarCanvas.height = tbH;
+          }
+
+          tbImgData = tbCtx.createImageData(tbW, tbH);
+          tbBuf8 = tbImgData.data;
+          tbBuf32 = new Uint32Array(tbBuf8.buffer);
+          tbSolidDrawn = false;
+          tbCleared = true;
+
+          // Precompute per-column sand accumulation profile (concentrated first over letter columns)
+          tbColThreshold = new Float32Array(tbW);
+          const invW = 1 / Math.max(1, tbW);
+          for (let x = 0; x < tbW; x++) {
+            const nx = x * invW;
+            const ridge = fbm1D(nx * 24.0 + 7.1);
+            const fine = fbm1D(nx * 78.0 + 19.3);
+            // Center 90vw (where SUPERIOR•MOR hits top edge) accumulates sand slightly earlier than outer 5% edges
+            const edgeDist = Math.abs(nx - 0.5) * 2.0;
+            const edgeDelay = clamp((edgeDist - 0.86) / 0.14, 0, 1) * 0.14;
+            tbColThreshold[x] = clamp(ridge * 0.24 + fine * 0.14 + edgeDelay, 0, 0.45);
+          }
+        }
+
+        function renderTopBarSand(peakPx) {
+          if (reducedMotion || !tbCtx || !tbImgData) return;
+
+          const peakP = clamp(peakPx / (heroScrollRange * 0.9), 0, 1);
+          const sweep = clamp((peakP - 0.34) / 0.54, 0, 1);
+
+          if (sweep <= 0.001) {
+            if (!tbCleared) {
+              tbCtx.clearRect(0, 0, tbW, tbH);
+              tbBuf32.fill(0);
+              tbCleared = true;
+              tbSolidDrawn = false;
+            }
+            topBarBrand.style.opacity = "0";
+            topBar.style.pointerEvents = "none";
+            topBar.setAttribute("aria-hidden", "true");
+            return;
+          }
+
+          if (sweep >= 0.999) {
+            if (!tbSolidDrawn) {
+              tbCtx.clearRect(0, 0, tbW, tbH);
+              tbCtx.fillStyle = `rgb(${COLOR_R}, ${COLOR_G}, ${COLOR_B})`;
+              tbCtx.fillRect(0, 0, tbW, tbHeaderPx);
+              tbCtx.fillStyle = "rgba(27, 37, 42, 0.16)";
+              tbCtx.fillRect(0, tbHeaderPx, tbW, Math.max(1, Math.round(dpr)));
+              tbSolidDrawn = true;
+              tbCleared = false;
+            }
+            topBarBrand.style.opacity = "1";
+            topBar.style.pointerEvents = "auto";
+            topBar.setAttribute("aria-hidden", "false");
+            return;
+          }
+
+          tbCleared = false;
+          tbSolidDrawn = false;
+          tbBuf32.fill(0);
+
+          const scatterSpan = Math.round(22 * dpr * (1 - sweep * 0.65));
+          const grainSz = dpr >= 1.5 ? 2 : 1;
+
+          for (let x = 0; x < tbW; x += grainSz) {
+            const delay = tbColThreshold[x];
+            const local = clamp((sweep * 1.38 - delay) / 0.72, 0, 1);
+            if (local <= 0) continue;
+
+            const fillEase = local * local * (3 - 2 * local);
+            const fillY = Math.min(tbHeaderPx, Math.round(tbHeaderPx * fillEase));
+
+            // Solid piled sand from top edge down to fillY
+            for (let y = 0; y < fillY; y++) {
+              // Rough sandy notches in the bottom 3px while still filling
+              if (local < 0.96 && y >= fillY - 3 * grainSz) {
+                if (hash2(x * 0.43, y * 0.71) < 0.35 * (1 - local)) continue;
+              }
+              let off = (y * tbW + x) * 4;
+              for (let sx = 0; sx < grainSz && x + sx < tbW; sx++) {
+                tbBuf8[off] = COLOR_R;
+                tbBuf8[off + 1] = COLOR_G;
+                tbBuf8[off + 2] = COLOR_B;
+                tbBuf8[off + 3] = 255;
+                off += 4;
+              }
+            }
+
+            // Loose sand grains caught along the sweeping bottom fringe
+            if (scatterSpan > 0 && local < 0.98) {
+              const maxSy = Math.min(tbH - grainSz, fillY + scatterSpan);
+              for (let y = fillY; y < maxSy; y += grainSz) {
+                const distRatio = (y - fillY) / Math.max(1, scatterSpan);
+                const prob = (1 - distRatio) * (1 - distRatio) * (0.65 * (1 - local * 0.5));
+                const rnd = hash2(x * 0.61 + 5.3, y * 0.83 + 11.9);
+                if (rnd > prob) continue;
+
+                const a = Math.round(255 * clamp(0.45 + (1 - distRatio) * 0.55, 0, 1));
+                for (let sy = 0; sy < grainSz && y + sy < tbH; sy++) {
+                  let off = ((y + sy) * tbW + x) * 4;
+                  for (let sx = 0; sx < grainSz && x + sx < tbW; sx++) {
+                    tbBuf8[off] = COLOR_R;
+                    tbBuf8[off + 1] = COLOR_G;
+                    tbBuf8[off + 2] = COLOR_B;
+                    tbBuf8[off + 3] = a;
+                    off += 4;
+                  }
+                }
+              }
+            }
+          }
+
+          tbCtx.putImageData(tbImgData, 0, 0);
+
+          // Reveal inverted Deep Ink (#1B252A) SUPERIOR•MOR inside the forming parchment bar
+          const brandAlpha = clamp((sweep - 0.54) / 0.38, 0, 1);
+          topBarBrand.style.opacity = brandAlpha.toFixed(3);
+          topBar.style.pointerEvents = brandAlpha > 0.5 ? "auto" : "none";
+          topBar.setAttribute("aria-hidden", brandAlpha < 0.5 ? "true" : "false");
+        }
+
         function updateUI(camScrollPx) {
           const camP = clamp(camScrollPx / heroScrollRange, 0, 1);
 
-          const barAlpha = clamp((camP - 0.78) / 0.22, 0, 1);
-          topBar.style.opacity = barAlpha.toFixed(3);
-          topBar.style.pointerEvents = barAlpha > 0.5 ? "auto" : "none";
-          topBar.setAttribute("aria-hidden", barAlpha < 0.5 ? "true" : "false");
+          if (reducedMotion) {
+            const barAlpha = clamp((camP - 0.78) / 0.22, 0, 1);
+            topBar.style.background = barAlpha > 0 ? `rgba(229, 211, 180, ${barAlpha.toFixed(3)})` : "transparent";
+            topBarBrand.style.opacity = barAlpha.toFixed(3);
+            topBar.style.pointerEvents = barAlpha > 0.5 ? "auto" : "none";
+            topBar.setAttribute("aria-hidden", barAlpha < 0.5 ? "true" : "false");
+          }
 
           if (!isScrollLocked) {
             const metaAlpha = clamp(1 - camP * 4.2, 0, 1);
@@ -824,6 +985,7 @@
           if (!reducedMotion && (force || peakPx > 0 || !wasExactRest)) {
             if (force) wasExactRest = false;
             renderParticles(peakPx);
+            renderTopBarSand(peakPx);
           }
         }
 
@@ -867,6 +1029,7 @@
             if (currentScrollY > peakScrollY) peakScrollY = currentScrollY;
             smoothPeakScrollY = peakScrollY;
             if (!reducedMotion) {
+              initTopBarCanvas();
               buildParticleField();
               if (window.__resizeHeroVideo) window.__resizeHeroVideo();
             } else {
@@ -1110,6 +1273,7 @@
 
           waitForWordmarkImg().then(() => {
             fitHeroRange();
+            initTopBarCanvas();
             buildParticleField();
             if (!particlesReady) {
               wordmark.classList.add("is-revealed");
