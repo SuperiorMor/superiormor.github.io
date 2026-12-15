@@ -69,6 +69,15 @@
         overflow: hidden;
       }
 
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+
       /* -----------------------------------------
          Animated Split-Curtain Preloader
          ----------------------------------------- */
@@ -174,7 +183,7 @@
       }
 
       /* -----------------------------------------
-         Sticky Top Header Backdrop + Wordmark
+         Sticky Top Header (appears after Hero)
          ----------------------------------------- */
       .top-bar {
         position: fixed;
@@ -182,7 +191,10 @@
         left: 0;
         right: 0;
         height: var(--header-h);
-        z-index: 30;
+        z-index: 45;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         background: var(--deep-ink-veil);
         backdrop-filter: blur(10px);
         -webkit-backdrop-filter: blur(10px);
@@ -192,11 +204,42 @@
         will-change: opacity;
       }
 
+      .top-bar__brand {
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: clamp(17px, 2vw, 21px);
+        line-height: 1;
+        letter-spacing: -0.025em;
+        color: var(--aged-parchment);
+        text-decoration: none;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      /* -----------------------------------------
+         Hero Wordmark + Dust Smear Canvas
+         ----------------------------------------- */
+      .dust-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100dvh;
+        z-index: 35;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.7s ease;
+        filter: drop-shadow(0 2px 24px rgba(0, 0, 0, 0.28));
+      }
+
+      .dust-canvas.is-revealed {
+        opacity: 1;
+      }
+
       .brand-wordmark {
         position: fixed;
-        top: 0;
+        top: 50dvh;
         left: 50%;
-        z-index: 40;
+        z-index: 30;
         margin: 0;
         font-family: var(--font-display);
         font-weight: 600;
@@ -207,9 +250,7 @@
         text-transform: uppercase;
         white-space: nowrap;
         user-select: none;
-        transform-origin: center center;
-        transform: translate3d(-50%, calc(50dvh - 50%), 0) scale(1);
-        will-change: transform, opacity;
+        transform: translate3d(-50%, -50%, 0);
         opacity: 0;
         text-shadow: 0 2px 24px rgba(0, 0, 0, 0.28);
       }
@@ -219,13 +260,11 @@
         transition: opacity 0.7s ease;
       }
 
-      .sr-only {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0 0 0 0);
-        white-space: nowrap;
+      /* Hidden visually when canvas particle system takes over, kept for SEO & a11y */
+      .brand-wordmark.is-canvas-active {
+        opacity: 0 !important;
+        pointer-events: none;
+        transition: none;
       }
 
       .brand-wordmark__dot {
@@ -312,8 +351,9 @@
         }
       }
 
-      /* Quiet editorial showcase section so scroll-to-sticky works smoothly */
       .canvas-section {
+        position: relative;
+        z-index: 38;
         min-height: 120dvh;
         padding: 120px clamp(20px, 5vw, 72px) 96px;
         display: flex;
@@ -376,6 +416,7 @@
         .curtain,
         .preloader__center,
         .brand-wordmark,
+        .dust-canvas,
         .hero__meta,
         .hero__scroll-line {
           transition: none !important;
@@ -398,16 +439,23 @@
       </div>
     </div>
 
-    <!-- Sticky Header Backdrop -->
-    <header class="top-bar" id="topBar" aria-hidden="true"></header>
+    <!-- Sticky Header (fades in after hero disperses) -->
+    <header class="top-bar" id="topBar" aria-hidden="true">
+      <a class="top-bar__brand" href="#top" aria-label="SUPERIOR•MOR — в начало">
+        SUPERIOR<span class="brand-wordmark__dot"><span class="sr-only">•</span></span>MOR
+      </a>
+    </header>
 
-    <!-- Full-Width Hero Wordmark -> Sticky Header Title -->
+    <!-- Particle Dust Canvas -->
+    <canvas class="dust-canvas" id="dustCanvas" aria-hidden="true"></canvas>
+
+    <!-- Hero DOM Wordmark (source of geometry, SEO & accessibility) -->
     <h1 class="brand-wordmark" id="wordmark">
-      <a href="#top" aria-label="SUPERIOR•MOR — в начало">SUPERIOR<span class="brand-wordmark__dot"><span class="sr-only">•</span></span>MOR</a>
+      <a href="#top" aria-label="SUPERIOR•MOR — в начало"><span id="bwLeft">SUPERIOR</span><span class="brand-wordmark__dot" id="bwDot"><span class="sr-only">•</span></span><span id="bwRight">MOR</span></a>
     </h1>
 
     <main id="top">
-      <section class="hero">
+      <section class="hero" id="hero">
         <div class="hero__meta" id="heroMeta">
           <div class="hero__scroll">
             <span>Scroll</span>
@@ -424,7 +472,7 @@
           </h2>
           <p class="editorial-card__text">
             Базовая сцена готова: прелоудер, фирменное начертание в античном креме и
-            плавное прилипание заголовка к верхней панели при прокрутке.
+            плавное рассеивание заголовка при прокрутке.
           </p>
           <div class="palette-strip" aria-label="Цветовая палитра проекта">
             <span class="swatch" style="background: #1b252a" title="Deep Ink #1B252A"></span>
@@ -444,25 +492,103 @@
 
     <script>
       (() => {
+        const heroEl = document.getElementById("hero");
         const wordmark = document.getElementById("wordmark");
+        const bwLeft = document.getElementById("bwLeft");
+        const bwDot = document.getElementById("bwDot");
+        const bwRight = document.getElementById("bwRight");
         const topBar = document.getElementById("topBar");
         const heroMeta = document.getElementById("heroMeta");
+        const dustCanvas = document.getElementById("dustCanvas");
         const preloader = document.getElementById("preloader");
         const preloaderBar = document.getElementById("preloaderBar");
         const preloaderPercent = document.getElementById("preloaderPercent");
 
         const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const HEADER_HEIGHT = 64;
+        const ctx = reducedMotion ? null : dustCanvas.getContext("2d", { alpha: true });
+
+        // Aged Parchment RGB (#E5D3B4)
+        const COLOR_R = 229;
+        const COLOR_G = 211;
+        const COLOR_B = 180;
+
+        let dpr = 1;
+        let cw = 0;
+        let ch = 0;
         let heroFontSize = 120;
-        let dockedScale = 0.18;
-        let dockDistance = 420;
-        let ticking = false;
+        let heroScrollRange = 900;
+
+        // Offscreen crisp raster of SUPERIOR•MOR
+        const offCanvas = document.createElement("canvas");
+        const offCtx = offCanvas.getContext("2d", { willReadFrequently: true });
+        let wordBoxLeftPx = 0;
+        let wordBoxTopPx = 0;
+
+        // SoA TypedArrays for particles
+        let count = 0;
+        let baseX = new Float32Array(0);
+        let baseY = new Float32Array(0);
+        let baseA = new Uint8Array(0);
+        let pWeight = new Float32Array(0);
+        let pBreak = new Float32Array(0);
+        let pSpeedY = new Float32Array(0);
+        let pDriftAmp = new Float32Array(0);
+        let pDriftPhase = new Float32Array(0);
+        let pFadeRate = new Float32Array(0);
+        let pAirSize = new Uint8Array(0);
+        let sampleStep = 2;
+
+        // Frame ImageData buffer + dirty-band tracking
+        let frameImgData = null;
+        let buf8 = null;
+        let buf32 = null;
+        let prevDirtyTop = 0;
+        let prevDirtyBottom = -1;
+        let wasExactRest = false;
+
+        // Scroll & inertia state
+        let targetP = 0;
+        let smoothP = 0;
+        let rafId = null;
+        let resizeTimer = null;
+        let particlesReady = false;
+
+        function clamp(v, min, max) {
+          return v < min ? min : v > max ? max : v;
+        }
+
+        // Deterministic hash & 2D smooth value noise for natural fragmented weight clusters
+        function hash2(ix, iy) {
+          let n = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453123;
+          return n - Math.floor(n);
+        }
+
+        function valueNoise2D(x, y) {
+          const ix = Math.floor(x);
+          const iy = Math.floor(y);
+          const fx = x - ix;
+          const fy = y - iy;
+          const ux = fx * fx * (3 - 2 * fx);
+          const uy = fy * fy * (3 - 2 * fy);
+
+          const a = hash2(ix, iy);
+          const b = hash2(ix + 1, iy);
+          const c = hash2(ix, iy + 1);
+          const d = hash2(ix + 1, iy + 1);
+
+          return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+        }
+
+        function fbm2D(x, y) {
+          return (
+            valueNoise2D(x, y) * 0.62 +
+            valueNoise2D(x * 2.15 + 11.3, y * 2.15 + 5.7) * 0.28 +
+            valueNoise2D(x * 4.6 + 23.1, y * 4.6 + 17.9) * 0.1
+          );
+        }
 
         function fitWordmark() {
           const vw = window.innerWidth;
-          const vh = window.innerHeight;
-
-          // Measure at a reference font-size so SUPERIOR.MOR spans ~91% of viewport width
           const refSize = 100;
           wordmark.style.fontSize = refSize + "px";
           const measuredWidth = wordmark.scrollWidth || 800;
@@ -470,62 +596,397 @@
           const targetHeroWidth = vw * 0.9;
           heroFontSize = Math.max(32, (targetHeroWidth / measuredWidth) * refSize);
           wordmark.style.fontSize = heroFontSize.toFixed(2) + "px";
-
-          const dockedFontSize = vw < 640 ? 17 : 21;
-          dockedScale = dockedFontSize / heroFontSize;
-          dockDistance = Math.max(260, vh * 0.56);
-
-          updateScrollTransform();
+          heroScrollRange = Math.max(360, heroEl.offsetHeight || window.innerHeight);
         }
 
-        function clamp(v, min, max) {
-          return v < min ? min : v > max ? max : v;
+        function drawSpacedString(c2d, text, x, baselineY, targetW, letterSpacingCss) {
+          if ("letterSpacing" in c2d) {
+            c2d.letterSpacing = letterSpacingCss;
+            c2d.fillText(text, x, baselineY);
+            return;
+          }
+          // Cross-browser fallback if CanvasRenderingContext2D.letterSpacing is missing
+          const chars = Array.from(text);
+          let rawW = 0;
+          const widths = chars.map((ch) => {
+            const w = c2d.measureText(ch).width;
+            rawW += w;
+            return w;
+          });
+          const extra = chars.length > 1 ? (targetW - rawW) / (chars.length - 1) : 0;
+          let curX = x;
+          for (let i = 0; i < chars.length; i++) {
+            c2d.fillText(chars[i], curX, baselineY);
+            curX += widths[i] + extra;
+          }
         }
 
-        function updateScrollTransform() {
-          ticking = false;
+        function buildParticleField() {
+          if (reducedMotion || !ctx) return;
+
+          const vw = window.innerWidth;
           const vh = window.innerHeight;
-          const scrollY = window.scrollY || window.pageYOffset || 0;
-          const raw = clamp(scrollY / dockDistance, 0, 1);
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-          // Gentle cubic-out feel for smooth deceleration into top bar
-          const p = 1 - Math.pow(1 - raw, 2.2);
+          cw = Math.max(1, Math.round(vw * dpr));
+          ch = Math.max(1, Math.round(vh * dpr));
+          if (dustCanvas.width !== cw || dustCanvas.height !== ch) {
+            dustCanvas.width = cw;
+            dustCanvas.height = ch;
+          }
 
-          const startY = vh * 0.5;
-          const endY = HEADER_HEIGHT * 0.5;
-          const currentY = startY + (endY - startY) * p;
-          const currentScale = 1 + (dockedScale - 1) * p;
+          frameImgData = ctx.createImageData(cw, ch);
+          buf8 = frameImgData.data;
+          buf32 = new Uint32Array(buf8.buffer);
+          prevDirtyTop = 0;
+          prevDirtyBottom = -1;
+          wasExactRest = false;
 
-          wordmark.style.transform =
-            `translate3d(-50%, calc(${currentY.toFixed(2)}px - 50%), 0) scale(${currentScale.toFixed(5)})`;
+          // Measure exact DOM coordinates of SUPERIOR • MOR at rest
+          const wordRect = wordmark.getBoundingClientRect();
+          const leftRect = bwLeft.getBoundingClientRect();
+          const dotRect = bwDot.getBoundingClientRect();
+          const rightRect = bwRight.getBoundingClientRect();
+          const style = window.getComputedStyle(wordmark);
 
-          // Fade in sticky header backdrop as wordmark nears top edge
-          const barAlpha = clamp((raw - 0.72) / 0.28, 0, 1);
+          const padCss = 12;
+          const offW = Math.max(16, Math.ceil((wordRect.width + padCss * 2) * dpr));
+          const offH = Math.max(16, Math.ceil((wordRect.height + padCss * 2) * dpr));
+          offCanvas.width = offW;
+          offCanvas.height = offH;
+
+          wordBoxLeftPx = Math.round((wordRect.left - padCss) * dpr);
+          wordBoxTopPx = Math.round((wordRect.top - padCss) * dpr);
+
+          offCtx.setTransform(1, 0, 0, 1, 0, 0);
+          offCtx.clearRect(0, 0, offW, offH);
+          offCtx.scale(dpr, dpr);
+
+          const fontSizePx = parseFloat(style.fontSize);
+          offCtx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+          offCtx.fillStyle = `rgb(${COLOR_R}, ${COLOR_G}, ${COLOR_B})`;
+          offCtx.textAlign = "left";
+          offCtx.textBaseline = "alphabetic";
+
+          const originX = wordRect.left - padCss;
+          const originY = wordRect.top - padCss;
+          const leftLocalX = leftRect.left - originX;
+          const rightLocalX = rightRect.left - originX;
+
+          // Compute exact alphabetic baseline matching CSS inline-box centering
+          const m = offCtx.measureText("SUPERIOR");
+          const fontAscent = m.fontBoundingBoxAscent;
+          const fontDescent = m.fontBoundingBoxDescent;
+          let baselineY;
+          if (typeof fontAscent === "number" && typeof fontDescent === "number") {
+            const boxH = fontAscent + fontDescent;
+            baselineY = (leftRect.top - originY) + (leftRect.height - boxH) * 0.5 + fontAscent;
+          } else {
+            const ascent = m.actualBoundingBoxAscent || fontSizePx * 0.68;
+            const descent = m.actualBoundingBoxDescent || fontSizePx * 0.02;
+            const glyphH = ascent + descent;
+            baselineY = (leftRect.top - originY) + (leftRect.height - glyphH) * 0.55 + ascent;
+          }
+
+          drawSpacedString(offCtx, "SUPERIOR", leftLocalX, baselineY, leftRect.width, style.letterSpacing);
+          drawSpacedString(offCtx, "MOR", rightLocalX, baselineY, rightRect.width, style.letterSpacing);
+
+          // Draw exact circular middle dot matching DOM bwDot
+          const dotCx = (dotRect.left - originX) + dotRect.width * 0.5;
+          const dotCy = (dotRect.top - originY) + dotRect.height * 0.5;
+          const dotR = dotRect.width * 0.5;
+          offCtx.beginPath();
+          offCtx.arc(dotCx, dotCy, dotR, 0, Math.PI * 2);
+          offCtx.fill();
+
+          // Extract pixel data & pick adaptive sampling step (lighter on mobile)
+          const srcData = offCtx.getImageData(0, 0, offW, offH).data;
+          const isMobile = vw < 768;
+          const maxBudget = isMobile ? 16500 : 48000;
+          sampleStep = isMobile ? (dpr >= 1.5 ? 3 : 2) : (dpr >= 1.5 ? 2 : 1);
+
+          // Count filled pixels first to guarantee budget without allocating oversized arrays
+          let estCount = 0;
+          for (;;) {
+            estCount = 0;
+            for (let y = 0; y < offH; y += sampleStep) {
+              const row = y * offW;
+              for (let x = 0; x < offW; x += sampleStep) {
+                if (srcData[(row + x) * 4 + 3] > 14) estCount++;
+              }
+            }
+            if (estCount <= maxBudget || sampleStep >= 5) break;
+            sampleStep++;
+          }
+
+          count = estCount;
+          baseX = new Float32Array(count);
+          baseY = new Float32Array(count);
+          baseA = new Uint8Array(count);
+          pWeight = new Float32Array(count);
+          pBreak = new Float32Array(count);
+          pSpeedY = new Float32Array(count);
+          pDriftAmp = new Float32Array(count);
+          pDriftPhase = new Float32Array(count);
+          pFadeRate = new Float32Array(count);
+          pAirSize = new Uint8Array(count);
+
+          const invW = 1 / Math.max(1, offW);
+          const invH = 1 / Math.max(1, offH);
+          let idx = 0;
+
+          for (let y = 0; y < offH; y += sampleStep) {
+            const row = y * offW;
+            const ny = y * invH;
+            for (let x = 0; x < offW; x += sampleStep) {
+              const a = srcData[(row + x) * 4 + 3];
+              if (a <= 14) continue;
+
+              const nx = x * invW;
+              const r1 = hash2(x * 0.73 + 3.1, y * 0.91 + 7.4);
+              const r2 = hash2(x * 1.37 + 19.2, y * 0.53 + 2.8);
+              const r3 = hash2(x * 0.41 + 31.7, y * 1.19 + 13.6);
+
+              // Clustered 2D noise + organic grain jitter -> ~30% heavy clusters, ~70% light dust
+              const cluster = fbm2D(nx * 9.5 + 1.4, ny * 2.8 + 4.2);
+              const score = clamp(cluster * 0.78 + r1 * 0.22, 0, 1);
+              const isHeavy = score > 0.57; // ~30% heavy particles
+
+              baseX[idx] = wordBoxLeftPx + x;
+              baseY[idx] = wordBoxTopPx + y;
+              baseA[idx] = a;
+
+              if (isHeavy) {
+                const hw = 0.68 + r2 * 0.32;
+                pWeight[idx] = hw;
+                pBreak[idx] = 0.04 + r3 * 0.22;
+                pSpeedY[idx] = 0.015 + (1 - hw) * 0.28; // stays near origin / shifts minimally
+                pDriftAmp[idx] = (r1 - 0.5) * 3.5 * dpr;
+                pDriftPhase[idx] = r2 * Math.PI * 2;
+                pFadeRate[idx] = 0.42 + r3 * 0.48; // gradually thins out & melts
+              } else {
+                const lw = score * 0.85; // 0..0.5
+                pWeight[idx] = lw;
+                pBreak[idx] = 0.004 + lw * 0.32 + r3 * 0.06;
+                pSpeedY[idx] = 0.48 + (1 - lw) * 1.15 + r2 * 0.55; // stretches into smoky trail
+                pDriftAmp[idx] = (r1 - 0.5) * 38 * dpr * (0.4 + (1 - lw) * 0.6);
+                pDriftPhase[idx] = r2 * Math.PI * 2;
+                pFadeRate[idx] = 0.88 + r3 * 0.82;
+              }
+
+              // Particle pixel size 1–2px (scaled for crisp Retina motes)
+              pAirSize[idx] = dpr >= 1.5 ? (r3 < 0.65 ? 2 : 1) : (r3 < 0.28 ? 2 : 1);
+              idx++;
+            }
+          }
+
+          count = idx;
+          particlesReady = true;
+          wordmark.classList.add("is-canvas-active");
+          renderScene(smoothP, true);
+        }
+
+        function renderParticles(p) {
+          if (!particlesReady || !ctx) return;
+
+          // At exact rest (p === 0), draw crisp 1:1 offscreen raster identical to DOM text
+          if (p <= 0.0005) {
+            if (!wasExactRest) {
+              if (prevDirtyBottom >= prevDirtyTop && buf32) {
+                buf32.fill(0, prevDirtyTop * cw, (prevDirtyBottom + 1) * cw);
+              }
+              ctx.clearRect(0, 0, cw, ch);
+              ctx.drawImage(offCanvas, wordBoxLeftPx, wordBoxTopPx);
+              prevDirtyTop = 0;
+              prevDirtyBottom = -1;
+              wasExactRest = true;
+            }
+            return;
+          }
+
+          if (wasExactRest) {
+            ctx.clearRect(0, 0, cw, ch);
+            wasExactRest = false;
+          }
+
+          // Clear previous dirty horizontal band in TypedArray
+          if (prevDirtyBottom >= prevDirtyTop) {
+            const clearStart = prevDirtyTop * cw;
+            const clearEnd = (prevDirtyBottom + 1) * cw;
+            buf32.fill(0, clearStart, clearEnd);
+          }
+
+          const beltDistance = ch * 0.82;
+          const fadeOutAll = clamp((p - 0.86) / 0.14, 0, 1);
+          const globalHeavyFade = 1 - fadeOutAll * fadeOutAll;
+          const restBlock = sampleStep;
+
+          let minY = ch;
+          let maxY = -1;
+
+          for (let i = 0; i < count; i++) {
+            const brk = pBreak[i];
+            let px = baseX[i];
+            let py = baseY[i];
+            let alpha = baseA[i];
+            let sz = restBlock;
+
+            if (p > brk) {
+              const t = (p - brk) / (1 - brk);
+              const w = pWeight[i];
+
+              if (w >= 0.68) {
+                // Heavy ~30%: stays mostly anchored, thins out into readable ghost silhouette
+                const moveT = t * t;
+                py -= moveT * pSpeedY[i] * beltDistance * 0.22;
+                px += pDriftAmp[i] * moveT;
+                const fade = clamp(1 - t * pFadeRate[i] * 0.78, 0, 1) * globalHeavyFade;
+                alpha = Math.round(alpha * fade);
+                if (t > 0.18) sz = pAirSize[i];
+              } else {
+                // Light ~70%: lifted by moving belt upward into organic smoky trail
+                const lift = Math.pow(t, 1.12);
+                py -= lift * pSpeedY[i] * beltDistance;
+                px +=
+                  pDriftAmp[i] * lift +
+                  Math.sin(t * 5.4 + pDriftPhase[i]) * (4.5 * dpr * t);
+                const fade = Math.pow(clamp(1 - t * pFadeRate[i], 0, 1), 1.35) * globalHeavyFade;
+                alpha = Math.round(alpha * fade);
+                sz = t < 0.04 ? restBlock : pAirSize[i];
+              }
+            } else {
+              alpha = Math.round(alpha * globalHeavyFade);
+            }
+
+            if (alpha <= 2) continue;
+
+            const ix = px | 0;
+            const iy = py | 0;
+            if (ix < 0 || ix + sz > cw || iy + sz <= 0 || iy >= ch) continue;
+
+            const y0 = iy < 0 ? 0 : iy;
+            const y1 = iy + sz > ch ? ch : iy + sz;
+            if (y0 < minY) minY = y0;
+            if (y1 - 1 > maxY) maxY = y1 - 1;
+
+            for (let sy = y0; sy < y1; sy++) {
+              let off = (sy * cw + ix) * 4;
+              for (let sx = 0; sx < sz; sx++) {
+                const oldA = buf8[off + 3];
+                if (oldA === 0) {
+                  buf8[off] = COLOR_R;
+                  buf8[off + 1] = COLOR_G;
+                  buf8[off + 2] = COLOR_B;
+                  buf8[off + 3] = alpha;
+                } else if (oldA < 255) {
+                  // Soft dust accumulation where trailing particles overlap
+                  const nextA = oldA + ((alpha * 175) >> 8);
+                  buf8[off + 3] = nextA > 255 ? 255 : nextA;
+                }
+                off += 4;
+              }
+            }
+          }
+
+          const uploadTop = Math.min(prevDirtyBottom >= prevDirtyTop ? prevDirtyTop : minY, minY);
+          const uploadBottom = Math.max(prevDirtyBottom >= prevDirtyTop ? prevDirtyBottom : maxY, maxY);
+
+          if (uploadBottom >= uploadTop && uploadTop < ch && uploadBottom >= 0) {
+            const safeTop = clamp(uploadTop, 0, ch - 1);
+            const safeBottom = clamp(uploadBottom, safeTop, ch - 1);
+            ctx.putImageData(
+              frameImgData,
+              0,
+              0,
+              0,
+              safeTop,
+              cw,
+              safeBottom - safeTop + 1
+            );
+          }
+
+          prevDirtyTop = minY;
+          prevDirtyBottom = maxY;
+        }
+
+        function updateUI(p) {
+          // Sticky header fades in cleanly once hero dust disperses
+          const barAlpha = clamp((p - 0.78) / 0.22, 0, 1);
           topBar.style.opacity = barAlpha.toFixed(3);
           topBar.style.pointerEvents = barAlpha > 0.5 ? "auto" : "none";
+          topBar.setAttribute("aria-hidden", barAlpha < 0.5 ? "true" : "false");
 
-          // Fade out bottom scroll prompt as soon as user starts scrolling
           if (document.body.classList.contains("is-ready")) {
-            const metaAlpha = clamp(1 - raw * 3.5, 0, 1);
+            const metaAlpha = clamp(1 - p * 4.2, 0, 1);
             heroMeta.style.opacity = metaAlpha.toFixed(3);
           }
         }
 
-        function onScroll() {
-          if (!ticking) {
-            ticking = true;
-            window.requestAnimationFrame(updateScrollTransform);
+        function renderScene(p, force) {
+          updateUI(p);
+          if (!reducedMotion) {
+            if (force) wasExactRest = false;
+            renderParticles(p);
           }
+        }
+
+        function tickAnimation() {
+          const diff = targetP - smoothP;
+          if (Math.abs(diff) < 0.00035) {
+            smoothP = targetP;
+            renderScene(smoothP, false);
+            rafId = null;
+            return;
+          }
+          smoothP += diff * 0.14;
+          renderScene(smoothP, false);
+          rafId = window.requestAnimationFrame(tickAnimation);
+        }
+
+        function onScroll() {
+          const scrollY = window.scrollY || window.pageYOffset || 0;
+          targetP = clamp(scrollY / heroScrollRange, 0, 1);
+
+          if (reducedMotion) {
+            smoothP = targetP;
+            updateUI(smoothP);
+            return;
+          }
+
+          if (rafId === null) {
+            rafId = window.requestAnimationFrame(tickAnimation);
+          }
+        }
+
+        function handleResize() {
+          window.clearTimeout(resizeTimer);
+          resizeTimer = window.setTimeout(() => {
+            fitWordmark();
+            const scrollY = window.scrollY || window.pageYOffset || 0;
+            targetP = clamp(scrollY / heroScrollRange, 0, 1);
+            smoothP = targetP;
+            if (!reducedMotion) {
+              buildParticleField();
+            } else {
+              updateUI(smoothP);
+            }
+          }, 160);
         }
 
         function finishPreloader() {
           preloaderBar.style.transform = "scaleX(1)";
           preloaderPercent.textContent = "100%";
 
-          wordmark.classList.add("is-revealed");
+          if (reducedMotion) {
+            wordmark.classList.add("is-revealed");
+          } else {
+            dustCanvas.classList.add("is-revealed");
+          }
+
           preloader.classList.add("is-opening");
           document.body.classList.remove("is-loading");
           document.body.classList.add("is-ready");
+          updateUI(smoothP);
 
           window.setTimeout(() => {
             preloader.classList.add("is-done");
@@ -533,8 +994,11 @@
           }, reducedMotion ? 0 : 980);
         }
 
-        function runPreloader() {
+        function init() {
           fitWordmark();
+          const initialScrollY = window.scrollY || window.pageYOffset || 0;
+          targetP = clamp(initialScrollY / heroScrollRange, 0, 1);
+          smoothP = targetP;
 
           if (reducedMotion) {
             finishPreloader();
@@ -543,18 +1007,21 @@
 
           let progress = 0;
           let fontsReady = false;
-          const minDuration = 950;
+          let built = false;
+          const minDuration = 920;
           const startTime = performance.now();
 
           Promise.race([
             document.fonts.ready,
-            new Promise((r) => setTimeout(r, 1500)),
+            new Promise((r) => setTimeout(r, 1600)),
           ]).then(() => {
             fontsReady = true;
             fitWordmark();
+            buildParticleField();
+            built = true;
           });
 
-          function tick(now) {
+          function preloaderTick(now) {
             const elapsed = now - startTime;
             const timeRatio = clamp(elapsed / minDuration, 0, 1);
             const target = fontsReady ? timeRatio * 100 : Math.min(88, timeRatio * 88);
@@ -564,27 +1031,30 @@
             preloaderBar.style.transform = `scaleX(${(pct / 100).toFixed(3)})`;
             preloaderPercent.textContent = String(pct).padStart(2, "0") + "%";
 
-            if (fontsReady && elapsed >= minDuration && pct >= 98) {
+            if (fontsReady && built && elapsed >= minDuration && pct >= 98) {
               finishPreloader();
             } else {
-              requestAnimationFrame(tick);
+              requestAnimationFrame(preloaderTick);
             }
           }
 
-          requestAnimationFrame(tick);
+          requestAnimationFrame(preloaderTick);
         }
 
         window.addEventListener("scroll", onScroll, { passive: true });
-        window.addEventListener("resize", fitWordmark, { passive: true });
-        window.addEventListener("load", fitWordmark, { passive: true });
+        window.addEventListener("resize", handleResize, { passive: true });
         if (document.fonts && document.fonts.addEventListener) {
-          document.fonts.addEventListener("loadingdone", fitWordmark);
+          document.fonts.addEventListener("loadingdone", () => {
+            if (!particlesReady) return;
+            fitWordmark();
+            if (!reducedMotion) buildParticleField();
+          });
         }
 
         if (document.readyState === "loading") {
-          document.addEventListener("DOMContentLoaded", runPreloader);
+          document.addEventListener("DOMContentLoaded", init);
         } else {
-          runPreloader();
+          init();
         }
       })();
     </script>
