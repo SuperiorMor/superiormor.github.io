@@ -309,9 +309,63 @@
         padding-top: calc(var(--header-h) + clamp(32px, 4.2vh, 56px));
       }
 
+      .letter-stage {
+        position: relative;
+        width: 100%;
+        display: grid;
+        place-items: center;
+        transition: height 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .letter-stage.is-settled {
+        height: auto;
+        padding-block: clamp(20px, 2.6vw, 44px);
+      }
+
+      .letter-underneath {
+        position: absolute;
+        left: 50%;
+        top: 48%;
+        transform: translate(-50%, -50%);
+        width: clamp(260px, 78%, 1260px);
+        height: auto;
+        display: block;
+        z-index: 1;
+        opacity: 0.94;
+        pointer-events: none;
+        user-select: none;
+      }
+
+      .letter-stage.is-settled .letter-underneath {
+        position: static;
+        left: auto;
+        top: auto;
+        transform: none;
+        margin-inline: auto;
+      }
+
+      .letter-dont-press {
+        position: absolute;
+        right: 0.4%;
+        top: calc(100% + clamp(2px, 0.4vw, 8px));
+        width: clamp(140px, 16%, 295px);
+        height: auto;
+        display: block;
+        z-index: 4;
+        opacity: 0.88;
+        pointer-events: none;
+        user-select: none;
+        transition: opacity 0.42s ease;
+      }
+
+      .letter-dont-press.is-gone {
+        opacity: 0;
+      }
+
       /* Straight-Cut Aged Parchment Sheet Torn at Bottom + Handwritten Letter */
       .paper-scrap {
         position: relative;
+        z-index: 3;
         width: 100%;
         aspect-ratio: 2052 / 444;
         display: grid;
@@ -319,17 +373,14 @@
         padding-bottom: 3.5%;
         filter: drop-shadow(0 24px 44px rgba(0, 0, 0, 0.56))
           drop-shadow(0 4px 12px rgba(0, 0, 0, 0.34));
-        transition:
-          max-height 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-          padding-bottom 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-          opacity 0.55s ease;
+        transition: opacity 0.45s ease;
       }
 
-      .paper-scrap.is-collapsed {
-        max-height: 0 !important;
-        padding-bottom: 0 !important;
+      .paper-scrap.is-burning-done {
+        position: absolute;
+        inset: 0;
         opacity: 0;
-        overflow: hidden;
+        pointer-events: none;
       }
 
       .paper-scrap__sheet {
@@ -342,6 +393,22 @@
         object-position: center bottom;
         user-select: none;
         pointer-events: none;
+      }
+
+      .paper-scrap__glow {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: cover;
+        object-position: center bottom;
+        mix-blend-mode: screen;
+        opacity: 0;
+        transition: opacity 0.35s ease;
+        user-select: none;
+        pointer-events: none;
+        z-index: 2;
       }
 
       .paper-scrap__letter {
@@ -363,7 +430,7 @@
         height: 100%;
         display: block;
         pointer-events: none;
-        z-index: 2;
+        z-index: 3;
       }
 
       .paper-scrap__sparks {
@@ -381,8 +448,8 @@
         position: absolute;
         right: 0;
         bottom: 4px;
-        width: clamp(68px, 12%, 145px);
-        height: clamp(54px, 38%, 115px);
+        width: clamp(64px, 11%, 135px);
+        height: clamp(50px, 34%, 105px);
         z-index: 7;
         background: transparent;
         border: 0;
@@ -391,43 +458,27 @@
         -webkit-tap-highlight-color: transparent;
       }
 
-      .paper-scrap__ember::before {
-        content: "";
-        position: absolute;
-        inset: -14px;
-        background: radial-gradient(
-          circle at 74% 62%,
-          rgba(255, 204, 108, 0.52) 0%,
-          rgba(218, 86, 32, 0.34) 24%,
-          rgba(156, 62, 52, 0.1) 52%,
-          transparent 74%
-        );
-        opacity: 0;
-        transition: opacity 0.28s ease;
-        pointer-events: none;
-      }
-
-      .paper-scrap__ember:hover::before,
-      .paper-scrap__ember:focus-visible::before {
+      .paper-scrap__ember:hover + .paper-scrap__glow,
+      .paper-scrap__ember:focus-visible + .paper-scrap__glow {
         opacity: 1;
       }
 
       .paper-scrap__ember:focus-visible {
-        outline: 1px dashed rgba(200, 147, 74, 0.65);
+        outline: 1px dashed rgba(200, 147, 74, 0.55);
         outline-offset: -4px;
-        border-radius: 8px;
+        border-radius: 50%;
       }
 
       /* Full-Width-within-Gutters Rounded Unison Card */
       .unison-section {
         z-index: 38;
-        margin-top: clamp(32px, 4vw, 60px);
+        margin-top: clamp(58px, 6.2vw, 118px);
         padding-bottom: clamp(64px, 8vh, 110px);
         transition: margin-top 0.72s cubic-bezier(0.22, 1, 0.36, 1);
       }
 
       .intro-section.is-burned + .unison-section {
-        margin-top: 0;
+        margin-top: clamp(24px, 3.2vw, 48px);
       }
 
       .unison-banner {
@@ -541,6 +592,20 @@
           width: 95%;
         }
 
+        .letter-underneath {
+          width: 92%;
+        }
+
+        .letter-dont-press {
+          right: 1%;
+          top: calc(100% + 2px);
+          width: clamp(112px, 32%, 170px);
+        }
+
+        .unison-section {
+          margin-top: 56px;
+        }
+
         .unison-banner {
           aspect-ratio: auto;
           min-height: 290px;
@@ -628,34 +693,60 @@
       </section>
 
       <section class="intro-section" id="introSection" aria-label="Письмо читателю">
-        <article class="paper-scrap" id="paperScrap">
+        <div class="letter-stage" id="letterStage">
           <img
-            class="paper-scrap__sheet"
-            id="paperSheetImg"
-            src="/assets/paper-sheet.webp"
-            width="2052"
-            height="444"
-            alt=""
-            aria-hidden="true"
+            class="letter-underneath"
+            id="letterUnderneath"
+            src="/assets/note-after-burn.webp"
+            width="3873"
+            height="398"
+            alt="Я же попросил.. Надеюсь, ты собой доволен!"
           />
+          <article class="paper-scrap" id="paperScrap">
+            <img
+              class="paper-scrap__sheet"
+              id="paperSheetImg"
+              src="/assets/paper-sheet.webp"
+              width="2052"
+              height="444"
+              alt=""
+              aria-hidden="true"
+            />
+            <img
+              class="paper-scrap__letter"
+              id="paperLetterImg"
+              src="/assets/letter-handwriting.webp"
+              width="4501"
+              height="651"
+              alt="Здравствуй, выходец из моего паблика. Я долго думал, в каком виде дать почитать тебе Unison. А потом вспомнил, что программист и решил написать сайт. Помимо книги, ты также сможешь найти тут всё, к чему я приложил руку: песни, видео и просто длинные посты, которые не уместились в TG. Приятного просмотра. С любовью, Superior.Mor"
+            />
+            <canvas class="paper-scrap__burn" id="paperBurnCanvas" aria-hidden="true"></canvas>
+            <canvas class="paper-scrap__sparks" id="paperSparkCanvas" aria-hidden="true"></canvas>
+            <button
+              type="button"
+              class="paper-scrap__ember"
+              id="paperBurnTrigger"
+              aria-label="Обугленный уголок"
+            ></button>
+            <img
+              class="paper-scrap__glow"
+              id="paperGlowImg"
+              src="/assets/paper-ember-glow.webp"
+              width="2052"
+              height="444"
+              alt=""
+              aria-hidden="true"
+            />
+          </article>
           <img
-            class="paper-scrap__letter"
-            id="paperLetterImg"
-            src="/assets/letter-handwriting.webp"
-            width="4501"
-            height="651"
-            alt="Здравствуй, выходец из моего паблика. Я долго думал, в каком виде дать почитать тебе Unison. А потом вспомнил, что программист и решил написать сайт. Помимо книги, ты также сможешь найти тут всё, к чему я приложил руку: песни, видео и просто длинные посты, которые не уместились в TG. Приятного просмотра. С любовью, Superior.Mor"
+            class="letter-dont-press"
+            id="letterDontPress"
+            src="/assets/note-dont-press.webp"
+            width="1189"
+            height="377"
+            alt="Не нажимай"
           />
-          <canvas class="paper-scrap__burn" id="paperBurnCanvas" aria-hidden="true"></canvas>
-          <canvas class="paper-scrap__sparks" id="paperSparkCanvas" aria-hidden="true"></canvas>
-          <button
-            type="button"
-            class="paper-scrap__ember"
-            id="paperBurnTrigger"
-            aria-label="Поджечь письмо за обугленный уголок"
-            title="Поджечь письмо"
-          ></button>
-        </article>
+        </div>
       </section>
 
       <section class="unison-section" aria-label="Unison">
@@ -1614,26 +1705,42 @@
 
         function initLetterBurn() {
           const introSection = document.getElementById("introSection");
+          const letterStage = document.getElementById("letterStage");
+          const letterUnderneath = document.getElementById("letterUnderneath");
+          const letterDontPress = document.getElementById("letterDontPress");
           const paperScrap = document.getElementById("paperScrap");
           const sheetImg = document.getElementById("paperSheetImg");
+          const glowImg = document.getElementById("paperGlowImg");
           const letterImg = document.getElementById("paperLetterImg");
           const burnCanvas = document.getElementById("paperBurnCanvas");
           const sparkCanvas = document.getElementById("paperSparkCanvas");
           const burnTrigger = document.getElementById("paperBurnTrigger");
 
-          if (!paperScrap || !burnTrigger || !burnCanvas || !sparkCanvas) return;
+          if (!letterStage || !paperScrap || !burnTrigger || !burnCanvas || !sparkCanvas) return;
 
           let burning = false;
 
           function collapseLetter() {
-            const rect = paperScrap.getBoundingClientRect();
-            paperScrap.style.maxHeight = `${Math.ceil(rect.height)}px`;
-            void paperScrap.offsetHeight;
+            const stageRect = letterStage.getBoundingClientRect();
+            const noteRect = letterUnderneath
+              ? letterUnderneath.getBoundingClientRect()
+              : { height: 70 };
+            const targetH = Math.ceil(
+              noteRect.height + Math.max(40, Math.min(88, window.innerWidth * 0.045))
+            );
+
+            letterStage.style.height = `${Math.ceil(stageRect.height)}px`;
+            paperScrap.classList.add("is-burning-done");
+            void letterStage.offsetHeight;
+
             introSection.classList.add("is-burned");
-            paperScrap.classList.add("is-collapsed");
+            letterStage.style.height = `${targetH}px`;
+
             window.setTimeout(() => {
               paperScrap.style.display = "none";
-            }, 780);
+              letterStage.classList.add("is-settled");
+              letterStage.style.height = "";
+            }, 740);
           }
 
           burnTrigger.addEventListener("click", () => {
@@ -1641,6 +1748,8 @@
             burning = true;
             burnTrigger.disabled = true;
             burnTrigger.style.display = "none";
+            if (glowImg) glowImg.style.opacity = "0";
+            if (letterDontPress) letterDontPress.classList.add("is-gone");
 
             if (reducedMotion) {
               collapseLetter();
