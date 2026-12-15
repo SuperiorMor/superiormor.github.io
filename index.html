@@ -297,6 +297,36 @@
         padding: 36px 24px 44px;
       }
 
+      /* Paper-collage transparent video overlay on top of Hero */
+      .hero-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 42;
+        pointer-events: none;
+        overflow: hidden;
+        transition: opacity 0.45s ease;
+      }
+
+      .hero-overlay.is-hidden {
+        opacity: 0;
+        visibility: hidden;
+      }
+
+      .hero-overlay__video,
+      .hero-overlay__canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: none;
+      }
+
+      .hero-overlay__video.is-active,
+      .hero-overlay__canvas.is-active {
+        display: block;
+      }
+
       .hero__meta {
         width: 100%;
         max-width: 1200px;
@@ -417,6 +447,7 @@
         .preloader__center,
         .brand-wordmark,
         .dust-canvas,
+        .hero-overlay,
         .hero__meta,
         .hero__scroll-line {
           transition: none !important;
@@ -456,6 +487,16 @@
 
     <main id="top">
       <section class="hero" id="hero">
+        <div class="hero-overlay" id="heroOverlay" aria-hidden="true">
+          <video
+            class="hero-overlay__video"
+            id="heroVideo"
+            muted
+            playsinline
+            preload="auto"
+          ></video>
+          <canvas class="hero-overlay__canvas" id="heroVideoCanvas"></canvas>
+        </div>
         <div class="hero__meta" id="heroMeta">
           <div class="hero__scroll">
             <span>Scroll</span>
@@ -493,6 +534,9 @@
     <script>
       (() => {
         const heroEl = document.getElementById("hero");
+        const heroOverlay = document.getElementById("heroOverlay");
+        const heroVideo = document.getElementById("heroVideo");
+        const heroVideoCanvas = document.getElementById("heroVideoCanvas");
         const wordmark = document.getElementById("wordmark");
         const bwLeft = document.getElementById("bwLeft");
         const bwDot = document.getElementById("bwDot");
@@ -967,10 +1011,213 @@
             smoothP = targetP;
             if (!reducedMotion) {
               buildParticleField();
+              if (window.__resizeHeroVideo) window.__resizeHeroVideo();
             } else {
               updateUI(smoothP);
             }
           }, 160);
+        }
+
+        function setupHeroVideo() {
+          if (reducedMotion || (window.scrollY || 0) > heroScrollRange * 0.65) {
+            heroOverlay.classList.add("is-hidden");
+            heroOverlay.style.display = "none";
+            return Promise.resolve();
+          }
+
+          const ua = navigator.userAgent;
+          const isIOS =
+            /iPad|iPhone|iPod/.test(ua) ||
+            (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+          const isSafari =
+            isIOS ||
+            (/Safari/i.test(ua) &&
+              !/Chrome|Chromium|Edg|OPR|Firefox|CriOS|FxiOS/i.test(ua));
+
+          let videoRaf = null;
+          let glCtx = null;
+          let glTex = null;
+          let glScaleLoc = null;
+
+          function hideOverlay() {
+            if (videoRaf !== null) {
+              cancelAnimationFrame(videoRaf);
+              videoRaf = null;
+            }
+            heroOverlay.classList.add("is-hidden");
+            window.setTimeout(() => {
+              heroOverlay.style.display = "none";
+              heroVideo.pause();
+              heroVideo.removeAttribute("src");
+              heroVideo.load();
+            }, 460);
+          }
+
+          function initStackedWebGL() {
+            const gl =
+              heroVideoCanvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true }) ||
+              heroVideoCanvas.getContext("webgl", { alpha: true, premultipliedAlpha: true });
+            if (!gl) return false;
+
+            const vsSrc = `
+              attribute vec2 aPos;
+              varying vec2 vScreen;
+              void main() {
+                vScreen = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5);
+                gl_Position = vec4(aPos, 0.0, 1.0);
+              }
+            `;
+            const fsSrc = `
+              precision mediump float;
+              uniform sampler2D uTex;
+              uniform vec2 uScale;
+              varying vec2 vScreen;
+              void main() {
+                vec2 uv = (vScreen - 0.5) * uScale + 0.5;
+                vec3 rgb = texture2D(uTex, vec2(uv.x, uv.y * 0.5)).rgb;
+                float a = texture2D(uTex, vec2(uv.x, 0.5 + uv.y * 0.5)).r;
+                a = smoothstep(0.03, 0.97, a);
+                gl_FragColor = vec4(rgb * a, a);
+              }
+            `;
+
+            function compile(type, src) {
+              const s = gl.createShader(type);
+              gl.shaderSource(s, src);
+              gl.compileShader(s);
+              return s;
+            }
+
+            const prog = gl.createProgram();
+            gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+            gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+            gl.linkProgram(prog);
+            gl.useProgram(prog);
+
+            const buf = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+            gl.bufferData(
+              gl.ARRAY_BUFFER,
+              new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+              gl.STATIC_DRAW
+            );
+            const loc = gl.getAttribLocation(prog, "aPos");
+            gl.enableVertexAttribArray(loc);
+            gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+            const tex = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+            glScaleLoc = gl.getUniformLocation(prog, "uScale");
+            glCtx = gl;
+            glTex = tex;
+
+            window.__resizeHeroVideo = resizeGLCanvas;
+            resizeGLCanvas();
+            return true;
+          }
+
+          function resizeGLCanvas() {
+            if (!glCtx) return;
+            const rect = heroOverlay.getBoundingClientRect();
+            const vDpr = Math.min(window.devicePixelRatio || 1, 2);
+            const w = Math.max(1, Math.round(rect.width * vDpr));
+            const h = Math.max(1, Math.round(rect.height * vDpr));
+            if (heroVideoCanvas.width !== w || heroVideoCanvas.height !== h) {
+              heroVideoCanvas.width = w;
+              heroVideoCanvas.height = h;
+            }
+            glCtx.viewport(0, 0, w, h);
+
+            const videoAspect = 1280 / 720;
+            const viewAspect = rect.width / Math.max(1, rect.height);
+            const scaleU = viewAspect > videoAspect ? 1.0 : viewAspect / videoAspect;
+            const scaleV = viewAspect > videoAspect ? videoAspect / viewAspect : 1.0;
+            glCtx.uniform2f(glScaleLoc, scaleU, scaleV);
+          }
+
+          function drawGLFrame() {
+            if (!glCtx || heroVideo.readyState < 2) return;
+            glCtx.bindTexture(glCtx.TEXTURE_2D, glTex);
+            glCtx.texImage2D(
+              glCtx.TEXTURE_2D,
+              0,
+              glCtx.RGBA,
+              glCtx.RGBA,
+              glCtx.UNSIGNED_BYTE,
+              heroVideo
+            );
+            glCtx.clearColor(0, 0, 0, 0);
+            glCtx.clear(glCtx.COLOR_BUFFER_BIT);
+            glCtx.drawArrays(glCtx.TRIANGLE_STRIP, 0, 4);
+          }
+
+          function pumpGL() {
+            if (heroVideo.ended || heroVideo.paused) {
+              videoRaf = null;
+              return;
+            }
+            drawGLFrame();
+            videoRaf = requestAnimationFrame(pumpGL);
+          }
+
+          let useGL = false;
+          if (isSafari) {
+            useGL = initStackedWebGL();
+            if (useGL) {
+              heroVideoCanvas.classList.add("is-active");
+              heroVideo.src = "/assets/hero-reveal-stacked.mp4";
+            } else {
+              heroVideo.classList.add("is-active");
+              heroVideo.src = "/assets/hero-reveal.webm";
+            }
+          } else {
+            heroVideo.classList.add("is-active");
+            heroVideo.src = "/assets/hero-reveal.webm";
+          }
+
+          heroVideo.muted = true;
+          heroVideo.playsInline = true;
+          heroVideo.addEventListener("ended", hideOverlay, { once: true });
+          heroVideo.addEventListener("error", hideOverlay, { once: true });
+
+          window.__startHeroVideo = () => {
+            if (useGL) {
+              resizeGLCanvas();
+              drawGLFrame();
+            }
+            const playPromise = heroVideo.play();
+            if (playPromise && typeof playPromise.then === "function") {
+              playPromise
+                .then(() => {
+                  if (useGL && videoRaf === null) {
+                    videoRaf = requestAnimationFrame(pumpGL);
+                  }
+                })
+                .catch(hideOverlay);
+            } else if (useGL && videoRaf === null) {
+              videoRaf = requestAnimationFrame(pumpGL);
+            }
+          };
+
+          return new Promise((resolve) => {
+            if (heroVideo.readyState >= 2) {
+              if (useGL) drawGLFrame();
+              resolve();
+              return;
+            }
+            const done = () => {
+              if (useGL) drawGLFrame();
+              resolve();
+            };
+            heroVideo.addEventListener("loadeddata", done, { once: true });
+            heroVideo.addEventListener("canplay", done, { once: true });
+            window.setTimeout(resolve, 1600);
+          });
         }
 
         function finishPreloader() {
@@ -981,6 +1228,7 @@
             wordmark.classList.add("is-revealed");
           } else {
             dustCanvas.classList.add("is-revealed");
+            if (window.__startHeroVideo) window.__startHeroVideo();
           }
 
           preloader.classList.add("is-opening");
@@ -1001,37 +1249,43 @@
           smoothP = targetP;
 
           if (reducedMotion) {
+            setupHeroVideo();
             finishPreloader();
             return;
           }
 
           let progress = 0;
-          let fontsReady = false;
+          let assetsReady = false;
           let built = false;
           const minDuration = 920;
           const startTime = performance.now();
 
-          Promise.race([
+          const fontsPromise = Promise.race([
             document.fonts.ready,
             new Promise((r) => setTimeout(r, 1600)),
           ]).then(() => {
-            fontsReady = true;
             fitWordmark();
             buildParticleField();
             built = true;
           });
 
+          const videoPromise = setupHeroVideo();
+
+          Promise.all([fontsPromise, videoPromise]).then(() => {
+            assetsReady = true;
+          });
+
           function preloaderTick(now) {
             const elapsed = now - startTime;
             const timeRatio = clamp(elapsed / minDuration, 0, 1);
-            const target = fontsReady ? timeRatio * 100 : Math.min(88, timeRatio * 88);
+            const target = assetsReady ? timeRatio * 100 : Math.min(88, timeRatio * 88);
             progress += (target - progress) * 0.18;
 
             const pct = Math.min(100, Math.round(progress));
             preloaderBar.style.transform = `scaleX(${(pct / 100).toFixed(3)})`;
             preloaderPercent.textContent = String(pct).padStart(2, "0") + "%";
 
-            if (fontsReady && built && elapsed >= minDuration && pct >= 98) {
+            if (assetsReady && built && elapsed >= minDuration && pct >= 98) {
               finishPreloader();
             } else {
               requestAnimationFrame(preloaderTick);
