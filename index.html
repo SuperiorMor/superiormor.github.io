@@ -51,7 +51,13 @@
 
       html {
         background-color: var(--deep-ink);
-        scroll-behavior: smooth;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+
+      html::-webkit-scrollbar,
+      body::-webkit-scrollbar {
+        display: none;
       }
 
       html.is-locked,
@@ -74,6 +80,8 @@
         color: var(--aged-parchment);
         font-family: var(--font-sans);
         overflow-x: hidden;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
         -webkit-font-smoothing: antialiased;
         text-rendering: optimizeLegibility;
       }
@@ -465,6 +473,8 @@
         let cw = 0;
         let ch = 0;
         let heroScrollRange = 900;
+        let crossStartCss = 320;
+        let crossEndCss = 760;
 
         // Offscreen crisp raster of vector SUPERIOR•MOR
         const offCanvas = document.createElement("canvas");
@@ -504,8 +514,10 @@
         let tbSolidDrawn = false;
         let tbCleared = true;
 
-        // Scroll lock & monotonic dispersion state
+        // Scroll lock, one-way Hero retirement & monotonic dispersion state
         let isScrollLocked = true;
+        let heroDone = false;
+        let lastTouchY = 0;
         let currentScrollY = 0;
         let peakScrollY = 0;
         let smoothPeakScrollY = 0;
@@ -572,10 +584,44 @@
         }
 
         function blockScrollKeys(e) {
-          if (!isScrollLocked) return;
-          const keys = ["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Space", " "];
-          if (keys.includes(e.key) || e.code === "Space") {
+          if (isScrollLocked) {
+            const keys = ["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Space", " ", "Home", "End"];
+            if (keys.includes(e.key) || e.code === "Space") {
+              e.preventDefault();
+            }
+            return;
+          }
+          if (!heroDone) {
+            const upKeys = ["ArrowUp", "PageUp", "Home"];
+            if (upKeys.includes(e.key) || (e.shiftKey && (e.key === " " || e.code === "Space"))) {
+              e.preventDefault();
+            }
+          }
+        }
+
+        function blockUpwardWheel(e) {
+          if (!isScrollLocked && !heroDone && e.deltaY < 0) {
             e.preventDefault();
+          }
+        }
+
+        function onTouchStartGuard(e) {
+          if (e.touches && e.touches.length) {
+            lastTouchY = e.touches[0].clientY;
+          }
+        }
+
+        function blockUpwardTouch(e) {
+          if (isScrollLocked) {
+            e.preventDefault();
+            return;
+          }
+          if (!heroDone && e.touches && e.touches.length) {
+            const curY = e.touches[0].clientY;
+            if (curY > lastTouchY + 1) {
+              e.preventDefault();
+            }
+            lastTouchY = curY;
           }
         }
 
@@ -587,7 +633,45 @@
           document.body.classList.add("is-unlocked");
           window.removeEventListener("wheel", blockScrollEvent);
           window.removeEventListener("touchmove", blockScrollEvent);
+          if (!heroDone && !reducedMotion) {
+            window.addEventListener("wheel", blockUpwardWheel, { passive: false });
+            window.addEventListener("touchstart", onTouchStartGuard, { passive: true });
+            window.addEventListener("touchmove", blockUpwardTouch, { passive: false });
+          } else {
+            window.removeEventListener("keydown", blockScrollKeys);
+          }
+        }
+
+        function retireHero() {
+          if (heroDone) return;
+          heroDone = true;
+
+          if (rafId !== null) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+
+          smoothPeakScrollY = heroScrollRange;
+          peakScrollY = heroScrollRange;
+          renderTopBarSand(heroScrollRange);
+
+          window.removeEventListener("wheel", blockUpwardWheel);
+          window.removeEventListener("touchstart", onTouchStartGuard);
+          window.removeEventListener("touchmove", blockUpwardTouch);
           window.removeEventListener("keydown", blockScrollKeys);
+
+          const rawY = window.scrollY || window.pageYOffset || 0;
+          const extraScroll = Math.max(0, rawY - heroScrollRange);
+
+          heroEl.style.display = "none";
+          window.scrollTo({ top: extraScroll, behavior: "instant" });
+          currentScrollY = extraScroll;
+
+          particlesReady = false;
+          count = 0;
+          baseX = baseY = baseA = pGrip = pBreak = pMaxSlip = pDriftAmp = pFadeRate = pGrainSize = null;
+          frameImgData = buf8 = buf32 = null;
+          updateUI(extraScroll);
         }
 
         function fitHeroRange() {
@@ -626,6 +710,12 @@
           // Local coordinates inside .hero (independent of current scrollY)
           wordBoxLeftPx = Math.round((wordRect.left - heroRect.left - padCss) * dpr);
           wordBoxTopPx = Math.round((wordRect.top - heroRect.top - padCss) * dpr);
+
+          // Exact scroll thresholds where SUPERIOR•MOR crosses top viewport edge
+          const wordTopCss = Math.max(0, wordRect.top - heroRect.top);
+          const wordBottomCss = Math.max(wordTopCss + 40, wordRect.bottom - heroRect.top);
+          crossStartCss = Math.max(24, wordTopCss);
+          crossEndCss = Math.min(heroScrollRange * 0.94, wordBottomCss + vh * 0.14);
 
           offCtx.setTransform(1, 0, 0, 1, 0, 0);
           offCtx.clearRect(0, 0, offW, offH);
@@ -694,17 +784,17 @@
               pGrip[idx] = grip;
 
               if (grip > 0.54) {
-                // High-grip chunks (~28%): stay tightly anchored to paper grit
-                pBreak[idx] = 0.12 + (1 - grip) * 0.35;
-                pMaxSlip[idx] = (0.002 + (1 - grip) * 0.025) * ch;
-                pDriftAmp[idx] = (r1 - 0.5) * 1.5 * dpr;
-                pFadeRate[idx] = 0.25 + r3 * 0.25;
+                // High-grip chunks (~28%): begin shifting early with small slip so silhouette stays legible
+                pBreak[idx] = 0.02 + (1 - grip) * 0.14;
+                pMaxSlip[idx] = (0.004 + (1 - grip) * 0.038) * ch;
+                pDriftAmp[idx] = (r1 - 0.5) * 1.8 * dpr;
+                pFadeRate[idx] = 0.28 + r3 * 0.25;
               } else {
-                // Loose sand clusters (~72%): progressively peel across 0.02..0.46 scroll and slip onto grit
-                pBreak[idx] = 0.02 + grip * 0.62 + r3 * 0.08;
-                pMaxSlip[idx] = (0.04 + (1 - grip) * 0.22 + r2 * 0.05) * ch;
-                pDriftAmp[idx] = (r1 - 0.5) * 5.5 * dpr;
-                pFadeRate[idx] = 0.42 + r3 * 0.34;
+                // Loose sand clusters (~72%): start crumbling immediately from pixel 1 of scroll
+                pBreak[idx] = grip * 0.14 + r3 * 0.03;
+                pMaxSlip[idx] = (0.055 + (1 - grip) * 0.25 + r2 * 0.06) * ch;
+                pDriftAmp[idx] = (r1 - 0.5) * 6.5 * dpr;
+                pFadeRate[idx] = 0.45 + r3 * 0.35;
               }
 
               pGrainSize[idx] = sampleStep > 1 ? (r3 < 0.55 ? sampleStep : sampleStep - 1) : (r3 < 0.25 ? 2 : 1);
@@ -722,7 +812,8 @@
         function renderParticles(peakPx) {
           if (!particlesReady || !ctx) return;
 
-          const p = clamp(peakPx / (heroScrollRange * 0.9), 0, 1);
+          // Complete dramatic dispersion well before SUPERIOR•MOR exits the top edge
+          const p = clamp(peakPx / (heroScrollRange * 0.58), 0, 1);
 
           // At pristine rest before any scroll, draw crisp 1:1 offscreen vector raster
           if (p <= 0.0005) {
@@ -764,7 +855,7 @@
             if (p > brk) {
               const t = (p - brk) / (1 - brk);
               // Slips smoothly downward along sandpaper as Hero moves upward, then catches onto grit
-              const dragT = clamp(t / 0.62, 0, 1);
+              const dragT = clamp(t / 0.50, 0, 1);
               const smoothDrag = 1 - Math.pow(1 - dragT, 2.0);
               const slip = pMaxSlip[i] * smoothDrag;
               py += slip;
@@ -867,8 +958,8 @@
         function renderTopBarSand(peakPx) {
           if (reducedMotion || !tbCtx || !tbImgData) return;
 
-          const peakP = clamp(peakPx / (heroScrollRange * 0.9), 0, 1);
-          const sweep = clamp((peakP - 0.34) / 0.54, 0, 1);
+          // Only start forming the top bar once SUPERIOR•MOR crosses the top border
+          const sweep = clamp((peakPx - crossStartCss) / Math.max(80, crossEndCss - crossStartCss), 0, 1);
 
           if (sweep <= 0.001) {
             if (!tbCleared) {
@@ -964,6 +1055,10 @@
         }
 
         function updateUI(camScrollPx) {
+          if (heroDone) {
+            if (!isScrollLocked) heroMeta.style.opacity = "0";
+            return;
+          }
           const camP = clamp(camScrollPx / heroScrollRange, 0, 1);
 
           if (reducedMotion) {
@@ -982,7 +1077,7 @@
 
         function renderScene(peakPx, camScrollPx, force) {
           updateUI(camScrollPx);
-          if (!reducedMotion && (force || peakPx > 0 || !wasExactRest)) {
+          if (!heroDone && !reducedMotion && (force || peakPx > 0 || !wasExactRest)) {
             if (force) wasExactRest = false;
             renderParticles(peakPx);
             renderTopBarSand(peakPx);
@@ -990,6 +1085,10 @@
         }
 
         function tickAnimation() {
+          if (heroDone) {
+            rafId = null;
+            return;
+          }
           const diff = peakScrollY - smoothPeakScrollY;
           if (diff <= 0.4) {
             smoothPeakScrollY = peakScrollY;
@@ -998,7 +1097,7 @@
             return;
           }
           // Immediate, responsive catch-up for sand dispersion with zero rebound
-          smoothPeakScrollY = Math.min(peakScrollY, smoothPeakScrollY + diff * 0.45);
+          smoothPeakScrollY = Math.min(peakScrollY, smoothPeakScrollY + diff * 0.48);
           renderScene(smoothPeakScrollY, currentScrollY, false);
           rafId = window.requestAnimationFrame(tickAnimation);
         }
@@ -1010,22 +1109,45 @@
           }
 
           currentScrollY = window.scrollY || window.pageYOffset || 0;
-          if (currentScrollY > peakScrollY) {
-            peakScrollY = currentScrollY;
-            if (!reducedMotion && rafId === null) {
-              rafId = window.requestAnimationFrame(tickAnimation);
+
+          if (!heroDone) {
+            if (currentScrollY >= heroScrollRange) {
+              retireHero();
+              return;
+            }
+            // One-way Hero: prevent scrolling back up while Hero is dissolving into top bar
+            if (currentScrollY < peakScrollY) {
+              window.scrollTo({ top: peakScrollY, behavior: "instant" });
+              currentScrollY = peakScrollY;
+              return;
+            }
+            if (currentScrollY > peakScrollY) {
+              peakScrollY = currentScrollY;
+              if (!reducedMotion && rafId === null) {
+                rafId = window.requestAnimationFrame(tickAnimation);
+              }
             }
           }
 
-          // UI header/scroll-hint updates immediately; canvas itself scrolls 1:1 on browser compositor
           updateUI(currentScrollY);
         }
 
         function handleResize() {
           window.clearTimeout(resizeTimer);
           resizeTimer = window.setTimeout(() => {
+            if (heroDone) {
+              if (!reducedMotion) {
+                initTopBarCanvas();
+                renderTopBarSand(heroScrollRange);
+              }
+              return;
+            }
             fitHeroRange();
             currentScrollY = window.scrollY || window.pageYOffset || 0;
+            if (currentScrollY >= heroScrollRange) {
+              retireHero();
+              return;
+            }
             if (currentScrollY > peakScrollY) peakScrollY = currentScrollY;
             smoothPeakScrollY = peakScrollY;
             if (!reducedMotion) {
@@ -1283,6 +1405,10 @@
           setupHeroVideo();
         }
 
+        topBarBrand.addEventListener("click", (e) => {
+          e.preventDefault();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
         window.addEventListener("scroll", onScroll, { passive: true });
         window.addEventListener("resize", handleResize, { passive: true });
         window.addEventListener("pageshow", (e) => {
