@@ -125,10 +125,10 @@
          Hero Wordmark + Sand Smear Canvas
          ----------------------------------------- */
       .dust-canvas {
-        position: fixed;
+        position: absolute;
         inset: 0;
-        width: 100vw;
-        height: 100dvh;
+        width: 100%;
+        height: 100%;
         z-index: 35;
         pointer-events: none;
         opacity: 0;
@@ -140,8 +140,8 @@
       }
 
       .brand-wordmark {
-        position: fixed;
-        top: 50dvh;
+        position: absolute;
+        top: 50%;
         left: 50%;
         z-index: 30;
         margin: 0;
@@ -181,6 +181,7 @@
       .hero {
         position: relative;
         min-height: 100dvh;
+        overflow: hidden;
         display: flex;
         flex-direction: column;
         justify-content: flex-end;
@@ -364,25 +365,25 @@
       </a>
     </header>
 
-    <!-- Sand Smear Canvas -->
-    <canvas class="dust-canvas" id="dustCanvas" aria-hidden="true"></canvas>
-
-    <!-- Hero DOM Wordmark (vector SVG source, SEO & accessibility) -->
-    <h1 class="brand-wordmark" id="wordmark">
-      <a href="#top" aria-label="SUPERIOR•MOR — в начало">
-        <img
-          class="brand-wordmark__img"
-          id="wordmarkImg"
-          src="/assets/wordmark.svg"
-          width="4096"
-          height="632"
-          alt="SUPERIOR•MOR"
-        />
-      </a>
-    </h1>
-
     <main id="top">
       <section class="hero" id="hero">
+        <!-- Sand Smear Canvas (scrolls 1:1 on compositor with Hero paper) -->
+        <canvas class="dust-canvas" id="dustCanvas" aria-hidden="true"></canvas>
+
+        <!-- Hero DOM Wordmark (vector SVG source, SEO & accessibility) -->
+        <h1 class="brand-wordmark" id="wordmark">
+          <a href="#top" aria-label="SUPERIOR•MOR — в начало">
+            <img
+              class="brand-wordmark__img"
+              id="wordmarkImg"
+              src="/assets/wordmark.svg"
+              width="4096"
+              height="632"
+              alt="SUPERIOR•MOR"
+            />
+          </a>
+        </h1>
+
         <div class="hero-overlay" id="heroOverlay" aria-hidden="true">
           <video
             class="hero-overlay__video"
@@ -573,8 +574,9 @@
         function buildParticleField() {
           if (reducedMotion || !ctx || !wordmarkImg.complete || !wordmarkImg.naturalWidth) return;
 
-          const vw = window.innerWidth;
-          const vh = window.innerHeight;
+          const heroRect = heroEl.getBoundingClientRect();
+          const vw = heroRect.width || window.innerWidth;
+          const vh = heroRect.height || window.innerHeight;
           dpr = Math.min(window.devicePixelRatio || 1, 2);
 
           cw = Math.max(1, Math.round(vw * dpr));
@@ -598,8 +600,9 @@
           offCanvas.width = offW;
           offCanvas.height = offH;
 
-          wordBoxLeftPx = Math.round((wordRect.left - padCss) * dpr);
-          wordBoxTopPx = Math.round((wordRect.top - padCss) * dpr);
+          // Local coordinates inside .hero (independent of current scrollY)
+          wordBoxLeftPx = Math.round((wordRect.left - heroRect.left - padCss) * dpr);
+          wordBoxTopPx = Math.round((wordRect.top - heroRect.top - padCss) * dpr);
 
           offCtx.setTransform(1, 0, 0, 1, 0, 0);
           offCtx.clearRect(0, 0, offW, offH);
@@ -614,7 +617,7 @@
           }
 
           const isMobile = vw < 768;
-          const maxBudget = isMobile ? 16500 : 48000;
+          const maxBudget = isMobile ? 22000 : 75000;
           sampleStep = isMobile ? (dpr >= 1.5 ? 3 : 2) : (dpr >= 1.5 ? 2 : 1);
 
           let estCount = 0;
@@ -657,10 +660,10 @@
               const r2 = hash2(x * 1.37 + 19.2, y * 0.53 + 2.8);
               const r3 = hash2(x * 0.41 + 31.7, y * 1.19 + 13.6);
 
-              // Coherent vertical sand-streak ridges (grouped by X columns + soft 2D variation)
-              const ridge = fbm1D(nx * 54.0 + 3.2);
-              const patch = fbm2D(nx * 14.0 + 1.1, ny * 4.5 + 2.7);
-              const grip = clamp(ridge * 0.62 + patch * 0.24 + r1 * 0.14, 0, 1);
+              // Clustered patches & vertical streaks so letterforms erode progressively, not all at once
+              const ridge = fbm1D(nx * 46.0 + 3.2);
+              const patch = fbm2D(nx * 11.0 + 1.1, ny * 3.8 + 2.7);
+              const grip = clamp(ridge * 0.52 + patch * 0.34 + r1 * 0.14, 0, 1);
 
               baseX[idx] = wordBoxLeftPx + x;
               baseY[idx] = wordBoxTopPx + y;
@@ -668,20 +671,20 @@
               pGrip[idx] = grip;
 
               if (grip > 0.54) {
-                // High-grip grains (~28%): gripped right away by sandpaper, move 1:1 with paper (tiny micro-smear)
-                pBreak[idx] = 0.002 + (1 - grip) * 0.08;
-                pMaxSlip[idx] = (0.003 + (1 - grip) * 0.032) * ch;
-                pDriftAmp[idx] = (r1 - 0.5) * 1.6 * dpr;
-                pFadeRate[idx] = 0.28 + r3 * 0.28;
+                // High-grip chunks (~28%): stay tightly anchored to paper grit
+                pBreak[idx] = 0.12 + (1 - grip) * 0.35;
+                pMaxSlip[idx] = (0.002 + (1 - grip) * 0.025) * ch;
+                pDriftAmp[idx] = (r1 - 0.5) * 1.5 * dpr;
+                pFadeRate[idx] = 0.25 + r3 * 0.25;
               } else {
-                // Loose sand (~65%): slips slightly behind as paper pulls up, leaving connected vertical streaks, then catches onto grit
-                pBreak[idx] = 0.004 + grip * 0.12 + r3 * 0.03;
-                pMaxSlip[idx] = (0.045 + (1 - grip) * 0.21 + r2 * 0.05) * ch;
-                pDriftAmp[idx] = (r1 - 0.5) * 5.0 * dpr;
-                pFadeRate[idx] = 0.46 + r3 * 0.36;
+                // Loose sand clusters (~72%): progressively peel across 0.02..0.46 scroll and slip onto grit
+                pBreak[idx] = 0.02 + grip * 0.62 + r3 * 0.08;
+                pMaxSlip[idx] = (0.04 + (1 - grip) * 0.22 + r2 * 0.05) * ch;
+                pDriftAmp[idx] = (r1 - 0.5) * 5.5 * dpr;
+                pFadeRate[idx] = 0.42 + r3 * 0.34;
               }
 
-              pGrainSize[idx] = dpr >= 1.5 ? (r3 < 0.7 ? 2 : 1) : (r3 < 0.35 ? 2 : 1);
+              pGrainSize[idx] = sampleStep > 1 ? (r3 < 0.55 ? sampleStep : sampleStep - 1) : (r3 < 0.25 ? 2 : 1);
               idx++;
             }
           }
@@ -693,13 +696,13 @@
           renderScene(smoothPeakScrollY, currentScrollY, true);
         }
 
-        function renderParticles(peakPx, camScrollPx) {
+        function renderParticles(peakPx) {
           if (!particlesReady || !ctx) return;
 
-          const p = clamp(peakPx / (heroScrollRange * 0.85), 0, 1);
+          const p = clamp(peakPx / (heroScrollRange * 0.9), 0, 1);
 
           // At pristine rest before any scroll, draw crisp 1:1 offscreen vector raster
-          if (p <= 0.0005 && camScrollPx <= 0.5) {
+          if (p <= 0.0005) {
             if (!wasExactRest) {
               if (prevDirtyBottom >= prevDirtyTop && buf32) {
                 buf32.fill(0, prevDirtyTop * cw, (prevDirtyBottom + 1) * cw);
@@ -724,71 +727,46 @@
             buf32.fill(0, clearStart, clearEnd);
           }
 
-          const camShiftPx = camScrollPx * dpr;
-          const heroBottomPx = Math.max(0, Math.round((heroScrollRange - camScrollPx) * dpr));
-          const maxCanvasY = Math.min(ch, heroBottomPx);
-
-          if (maxCanvasY <= 0) {
-            if (prevDirtyBottom >= prevDirtyTop) {
-              const safeTop = clamp(prevDirtyTop, 0, ch - 1);
-              const safeBottom = clamp(prevDirtyBottom, safeTop, ch - 1);
-              ctx.putImageData(frameImgData, 0, 0, 0, safeTop, cw, safeBottom - safeTop + 1);
-              prevDirtyTop = ch;
-              prevDirtyBottom = -1;
-            }
-            return;
-          }
-
-          const maxStreakPx = Math.round(36 * dpr);
           const restBlock = sampleStep;
-
           let minY = ch;
           let maxY = -1;
 
           for (let i = 0; i < count; i++) {
             const brk = pBreak[i];
-            let worldX = baseX[i];
-            let worldY = baseY[i];
-            let slip = 0;
+            let px = baseX[i];
+            let py = baseY[i];
             let alpha = baseA[i];
-            const sz = p < 0.02 ? restBlock : pGrainSize[i];
+            let sz = restBlock;
 
             if (p > brk) {
               const t = (p - brk) / (1 - brk);
-              // Smoothly slips behind as sandpaper is pulled upward, then catches onto grit (never overtakes paper)
-              const dragT = clamp(t / 0.58, 0, 1);
-              const smoothDrag = 1 - Math.pow(1 - dragT, 2.1);
-              slip = pMaxSlip[i] * smoothDrag;
-              worldY += slip;
-              worldX += pDriftAmp[i] * smoothDrag;
+              // Slips smoothly downward along sandpaper as Hero moves upward, then catches onto grit
+              const dragT = clamp(t / 0.62, 0, 1);
+              const smoothDrag = 1 - Math.pow(1 - dragT, 2.0);
+              const slip = pMaxSlip[i] * smoothDrag;
+              py += slip;
+              px += pDriftAmp[i] * smoothDrag;
 
-              // Gently thins out where sand spread across grit, keeping coherent smeared silhouette forever
-              const fade = 0.42 + 0.58 * clamp(1 - t * pFadeRate[i], 0, 1);
+              const fade = 0.44 + 0.56 * clamp(1 - t * pFadeRate[i], 0, 1);
               alpha = Math.round(alpha * fade);
+              // Only switch from solid block to grain size once particle has actually moved
+              if (slip >= 1.5 * dpr) {
+                sz = pGrainSize[i];
+              }
             }
 
             if (alpha <= 2) continue;
 
-            // Convert paper-space coordinates to screen-space (1:1 locked to paper background)
-            const ix = worldX | 0;
-            const iy = (worldY - camShiftPx) | 0;
-            if (ix < 0 || ix + sz > cw) continue;
+            const ix = px | 0;
+            const iy = py | 0;
+            if (ix < 0 || ix + sz > cw || iy + sz <= 0 || iy >= ch) continue;
 
-            // Draw coherent vertical sand streak trailing upward behind dragged grain
-            const streakLen = slip > 1.5 * dpr ? clamp(Math.round(slip * 0.55), 1, maxStreakPx) : 0;
-            const topY = iy - streakLen;
-            const botY = iy + sz;
-            if (botY <= 0 || topY >= maxCanvasY) continue;
-
-            const y0 = topY < 0 ? 0 : topY;
-            const y1 = botY > maxCanvasY ? maxCanvasY : botY;
+            const y0 = iy < 0 ? 0 : iy;
+            const y1 = iy + sz > ch ? ch : iy + sz;
             if (y0 < minY) minY = y0;
             if (y1 - 1 > maxY) maxY = y1 - 1;
 
-            // Head grain
-            const headY0 = iy < 0 ? 0 : iy;
-            const headY1 = botY > maxCanvasY ? maxCanvasY : botY;
-            for (let sy = headY0; sy < headY1; sy++) {
+            for (let sy = y0; sy < y1; sy++) {
               let off = (sy * cw + ix) * 4;
               for (let sx = 0; sx < sz; sx++) {
                 const oldA = buf8[off + 3];
@@ -802,30 +780,6 @@
                   buf8[off + 3] = nextA > 255 ? 255 : nextA;
                 }
                 off += 4;
-              }
-            }
-
-            // Connected smear tail upward toward original stroke
-            if (streakLen > 0) {
-              const tailEnd = iy > maxCanvasY ? maxCanvasY : iy;
-              for (let sy = y0; sy < tailEnd; sy++) {
-                const dist = iy - sy; // 1 .. streakLen
-                const tailAlpha = Math.round(alpha * 0.55 * (1 - dist / (streakLen + 1)));
-                if (tailAlpha <= 3) continue;
-                let off = (sy * cw + ix) * 4;
-                for (let sx = 0; sx < sz; sx++) {
-                  const oldA = buf8[off + 3];
-                  if (oldA === 0) {
-                    buf8[off] = COLOR_R;
-                    buf8[off + 1] = COLOR_G;
-                    buf8[off + 2] = COLOR_B;
-                    buf8[off + 3] = tailAlpha;
-                  } else if (oldA < 255) {
-                    const nextA = oldA + ((tailAlpha * 140) >> 8);
-                    buf8[off + 3] = nextA > 255 ? 255 : nextA;
-                  }
-                  off += 4;
-                }
               }
             }
           }
@@ -867,22 +821,22 @@
 
         function renderScene(peakPx, camScrollPx, force) {
           updateUI(camScrollPx);
-          if (!reducedMotion) {
+          if (!reducedMotion && (force || peakPx > 0 || !wasExactRest)) {
             if (force) wasExactRest = false;
-            renderParticles(peakPx, camScrollPx);
+            renderParticles(peakPx);
           }
         }
 
         function tickAnimation() {
           const diff = peakScrollY - smoothPeakScrollY;
-          if (diff <= 0.25) {
+          if (diff <= 0.4) {
             smoothPeakScrollY = peakScrollY;
             renderScene(smoothPeakScrollY, currentScrollY, false);
             rafId = null;
             return;
           }
-          // Monotonically catches up with peak scroll without ever rebounding
-          smoothPeakScrollY = Math.min(peakScrollY, smoothPeakScrollY + diff * 0.24);
+          // Immediate, responsive catch-up for sand dispersion with zero rebound
+          smoothPeakScrollY = Math.min(peakScrollY, smoothPeakScrollY + diff * 0.45);
           renderScene(smoothPeakScrollY, currentScrollY, false);
           rafId = window.requestAnimationFrame(tickAnimation);
         }
@@ -896,16 +850,13 @@
           currentScrollY = window.scrollY || window.pageYOffset || 0;
           if (currentScrollY > peakScrollY) {
             peakScrollY = currentScrollY;
+            if (!reducedMotion && rafId === null) {
+              rafId = window.requestAnimationFrame(tickAnimation);
+            }
           }
 
-          if (reducedMotion) {
-            updateUI(currentScrollY);
-            return;
-          }
-
-          if (rafId === null) {
-            rafId = window.requestAnimationFrame(tickAnimation);
-          }
+          // UI header/scroll-hint updates immediately; canvas itself scrolls 1:1 on browser compositor
+          updateUI(currentScrollY);
         }
 
         function handleResize() {
