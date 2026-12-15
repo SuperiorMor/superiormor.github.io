@@ -37,6 +37,7 @@
 
         /* Layout */
         --header-h: 64px;
+        --page-gutter: clamp(20px, 6vw, 136px);
         --reader-size: 19px;
       }
 
@@ -73,6 +74,15 @@
         overflow-x: hidden;
         -webkit-font-smoothing: antialiased;
         text-rendering: optimizeLegibility;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
       }
 
       /* -----------------------------------------
@@ -160,149 +170,36 @@
          ----------------------------------------- */
       .reader-shell {
         width: 100%;
-        max-width: 1160px;
-        margin-inline: auto;
-        padding: calc(var(--header-h) + clamp(28px, 4.5vh, 52px)) clamp(16px, 4vw, 48px)
+        padding: calc(var(--header-h) + clamp(24px, 3.6vh, 44px)) var(--page-gutter)
           clamp(72px, 10vh, 120px);
       }
 
       /* -----------------------------------------
-         Book Cover Header Card
+         Narrow Atmospheric Header Strip
          ----------------------------------------- */
-      .book-hero {
-        position: relative;
-        border-radius: 16px;
-        overflow: hidden;
-        border: 1px solid rgba(200, 147, 74, 0.26);
-        background: #241511;
-        box-shadow: 0 28px 56px rgba(0, 0, 0, 0.48);
-        min-height: clamp(230px, 24vw, 340px);
-        display: flex;
-        align-items: flex-end;
-      }
-
-      .book-hero__img {
-        position: absolute;
-        inset: 0;
+      .reader-banner {
         width: 100%;
-        height: 100%;
+        filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.44));
+      }
+
+      .reader-banner__img {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1024 / 80;
+        min-height: 54px;
         object-fit: cover;
-        object-position: 78% center;
-      }
-
-      .book-hero::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(
-          90deg,
-          rgba(20, 12, 10, 0.84) 0%,
-          rgba(24, 15, 13, 0.56) 44%,
-          rgba(24, 15, 13, 0.14) 78%,
-          transparent 100%
-        );
-        pointer-events: none;
-      }
-
-      .book-hero__body {
-        position: relative;
-        z-index: 2;
-        width: min(600px, 100%);
-        padding: clamp(24px, 3.8vw, 48px);
-      }
-
-      .book-hero__kicker {
-        font-size: 11px;
-        font-weight: 500;
-        letter-spacing: 0.24em;
-        text-transform: uppercase;
-        color: var(--vintage-ochre);
-        margin-bottom: 10px;
-      }
-
-      .book-hero__title {
-        font-family: var(--font-display);
-        font-size: clamp(2.4rem, 4.8vw, 4rem);
-        font-weight: 600;
-        letter-spacing: 0.14em;
-        line-height: 0.96;
-        color: var(--aged-parchment);
-        margin-bottom: 14px;
-      }
-
-      .book-hero__lead {
-        font-size: clamp(0.92rem, 1.15vw, 1.05rem);
-        line-height: 1.62;
-        color: rgba(229, 211, 180, 0.88);
-        max-width: 44ch;
-        margin-bottom: 20px;
-      }
-
-      .book-hero__actions {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 12px;
-      }
-
-      .btn-parchment {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 11px 20px;
-        border-radius: 999px;
-        border: 1px solid rgba(229, 211, 180, 0.35);
-        background: var(--aged-parchment);
-        color: var(--deep-ink);
-        font-family: var(--font-sans);
-        font-size: 12px;
-        font-weight: 500;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        text-decoration: none;
-        cursor: pointer;
-        transition: transform 0.2s ease, background-color 0.2s ease;
-      }
-
-      .btn-parchment:hover,
-      .btn-parchment:focus-visible {
-        background: #efe1c9;
-        transform: translateY(-1px);
-      }
-
-      .btn-ghost {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 10px 16px;
-        border-radius: 999px;
-        border: 1px solid rgba(229, 211, 180, 0.24);
-        background: rgba(20, 14, 12, 0.56);
-        color: var(--aged-parchment);
-        font-family: var(--font-sans);
-        font-size: 12px;
-        font-weight: 500;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        text-decoration: none;
-        cursor: pointer;
-        transition: border-color 0.2s ease, color 0.2s ease;
-      }
-
-      .btn-ghost:hover,
-      .btn-ghost:focus-visible {
-        border-color: var(--vintage-ochre);
-        color: var(--vintage-ochre);
+        border-radius: 10px;
       }
 
       /* -----------------------------------------
          Table of Contents & Reader Toolbar
          ----------------------------------------- */
       .reader-layout {
-        margin-top: clamp(24px, 3.6vw, 42px);
+        margin-top: clamp(20px, 2.8vw, 36px);
         display: grid;
-        grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
-        gap: clamp(22px, 3vw, 40px);
+        grid-template-columns: minmax(220px, 270px) minmax(0, 1fr);
+        gap: clamp(20px, 2.6vw, 38px);
         align-items: start;
       }
 
@@ -362,6 +259,29 @@
         font-size: 15px;
         font-weight: 600;
         color: var(--vintage-ochre);
+      }
+
+      .toc-resume {
+        display: none;
+        margin-top: 14px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(200, 147, 74, 0.28);
+        color: var(--vintage-ochre);
+        text-decoration: none;
+        font-size: 12px;
+        line-height: 1.35;
+        transition: background-color 0.2s ease, color 0.2s ease;
+      }
+
+      .toc-resume.is-visible {
+        display: block;
+      }
+
+      .toc-resume:hover,
+      .toc-resume:focus-visible {
+        background: rgba(200, 147, 74, 0.14);
+        color: var(--aged-parchment);
       }
 
       .toc-controls {
@@ -427,7 +347,7 @@
         border: 1px solid var(--aged-parchment-12);
         background: rgba(20, 28, 32, 0.88);
         color: var(--aged-parchment);
-        padding: clamp(28px, 5vw, 64px) clamp(22px, 5.5vw, 72px);
+        padding: clamp(28px, 4.2vw, 60px) clamp(24px, 4.8vw, 68px);
         box-shadow: 0 28px 56px rgba(0, 0, 0, 0.45);
         transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
       }
@@ -454,14 +374,7 @@
 
       .chapter {
         scroll-margin-top: calc(var(--header-h) + 28px);
-        max-width: 64ch;
-        margin-inline: auto;
-        border-radius: 8px;
-        transition: box-shadow 0.45s ease;
-      }
-
-      .chapter.is-targeted {
-        box-shadow: 0 0 0 2px rgba(200, 147, 74, 0.45);
+        width: 100%;
       }
 
       .chapter + .chapter {
@@ -658,27 +571,16 @@
     </header>
 
     <main class="reader-shell">
-      <section class="book-hero" aria-label="О книге Unison">
+      <div class="reader-banner">
+        <h1 class="sr-only">UNISON</h1>
         <img
-          class="book-hero__img"
-          src="/assets/unison-banner.jpg"
-          width="3754"
-          height="1056"
-          alt="Unison — океанский лайнер на фоне заката"
+          class="reader-banner__img"
+          src="/assets/unison-header.png"
+          width="1024"
+          height="80"
+          alt="UNISON"
         />
-        <div class="book-hero__body">
-          <div class="book-hero__kicker">Книга</div>
-          <h1 class="book-hero__title">UNISON</h1>
-          <p class="book-hero__lead">
-            Черновик читалки: удобная книжная вёрстка, выбор бумаги, запоминание места и прямые
-            якорные ссылки на каждую главу.
-          </p>
-          <div class="book-hero__actions">
-            <a class="btn-parchment" id="resumeReadBtn" href="#glava-1">Начать чтение</a>
-            <a class="btn-ghost" href="#toc">Оглавление</a>
-          </div>
-        </div>
-      </section>
+      </div>
 
       <div class="reader-layout">
         <aside class="toc-panel" id="toc" aria-label="Оглавление и настройки">
@@ -703,6 +605,8 @@
               </a>
             </li>
           </ul>
+
+          <a class="toc-resume" id="resumeReadBtn" href="#glava-1">Продолжить</a>
 
           <div class="toc-controls">
             <div class="control-row">
@@ -879,11 +783,18 @@
 
         // Restore last chapter bookmark pill if no explicit hash given
         const savedChapter = localStorage.getItem("unison-bookmark");
-        if (!window.location.hash && savedChapter && document.getElementById(savedChapter)) {
+        if (
+          resumeBtn &&
+          !window.location.hash &&
+          savedChapter &&
+          savedChapter !== "glava-1" &&
+          document.getElementById(savedChapter)
+        ) {
           resumeBtn.href = `#${savedChapter}`;
           const matchLink = tocLinks.find((l) => l.dataset.chapter === savedChapter);
           const title = matchLink ? matchLink.textContent.trim() : savedChapter;
           resumeBtn.textContent = `Продолжить: ${title}`;
+          resumeBtn.classList.add("is-visible");
         }
 
         // Copy direct anchor URL for Telegram / public posts
@@ -912,14 +823,6 @@
             }
           });
         });
-
-        function highlightTargetHash() {
-          const id = window.location.hash.replace(/^#/, "");
-          chapters.forEach((ch) => ch.classList.toggle("is-targeted", ch.id === id));
-        }
-
-        window.addEventListener("hashchange", highlightTargetHash);
-        highlightTargetHash();
 
         // Update scroll progress & active TOC chapter
         function updateProgress() {
