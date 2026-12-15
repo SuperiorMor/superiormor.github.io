@@ -1133,7 +1133,7 @@
             }
             glCtx.viewport(0, 0, w, h);
 
-            const videoAspect = 1280 / 720;
+            const videoAspect = 1920 / 1080;
             const viewAspect = rect.width / Math.max(1, rect.height);
             const scaleU = viewAspect > videoAspect ? 1.0 : viewAspect / videoAspect;
             const scaleV = viewAspect > videoAspect ? videoAspect / viewAspect : 1.0;
