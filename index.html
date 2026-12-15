@@ -298,86 +298,73 @@
          ----------------------------------------- */
       .intro-section {
         position: relative;
-        z-index: 38;
-        padding: calc(var(--header-h) + clamp(48px, 8vh, 96px)) clamp(20px, 5vw, 72px)
-          clamp(56px, 8vh, 96px);
+        z-index: 42;
+        padding: calc(var(--header-h) + clamp(22px, 3vh, 38px)) clamp(16px, 4vw, 48px) 0;
         display: flex;
         flex-direction: column;
         align-items: center;
       }
 
-      /* Torn Aged Parchment Scrap ("клочок бумаги") */
+      /* Torn Aged Parchment Scrap + Original Freeform Handwriting */
       .paper-scrap {
         position: relative;
-        width: 100%;
-        max-width: 720px;
-        padding: clamp(38px, 5.5vw, 60px) clamp(28px, 5vw, 56px);
-        transform: rotate(-0.55deg);
-        color: var(--deep-ink);
+        width: min(820px, 100%);
+        aspect-ratio: 1171 / 527;
+        display: grid;
+        place-items: center;
+        filter: drop-shadow(0 24px 44px rgba(0, 0, 0, 0.56))
+          drop-shadow(0 4px 12px rgba(0, 0, 0, 0.34));
       }
 
       .paper-scrap__sheet {
-        position: absolute;
-        inset: 0;
-        z-index: 0;
-        pointer-events: none;
-        filter: drop-shadow(0 22px 38px rgba(0, 0, 0, 0.56))
-          drop-shadow(0 4px 10px rgba(0, 0, 0, 0.34));
-      }
-
-      .paper-scrap__svg {
-        display: block;
+        grid-area: 1 / 1;
         width: 100%;
         height: 100%;
+        display: block;
+        object-fit: contain;
+        user-select: none;
+        pointer-events: none;
       }
 
-      .paper-scrap__content {
+      .paper-scrap__letter {
+        grid-area: 1 / 1;
         position: relative;
         z-index: 1;
+        width: 84%;
+        height: auto;
+        display: block;
+        mix-blend-mode: multiply;
+        opacity: 0.92;
+        user-select: none;
+        pointer-events: none;
       }
 
-      .paper-scrap__kicker {
-        font-size: 11px;
-        font-weight: 500;
-        letter-spacing: 0.22em;
-        text-transform: uppercase;
-        color: var(--warm-mahogany);
-        margin-bottom: 14px;
-      }
-
-      .paper-scrap__text {
-        font-family: var(--font-display);
-        font-size: clamp(1.3rem, 2.35vw, 1.72rem);
-        font-weight: 500;
-        line-height: 1.5;
-        color: var(--deep-ink);
-      }
-
-      .paper-scrap__text + .paper-scrap__text {
-        margin-top: 12px;
-      }
-
-      /* Full-Width Clickable Unison Banner */
+      /* Compact Rounded Unison Card */
       .unison-section {
         position: relative;
         z-index: 38;
         width: 100%;
-        padding-bottom: clamp(64px, 9vh, 110px);
+        margin-top: clamp(-42px, -3vw, -22px);
+        padding: 0 clamp(20px, 5vw, 72px) clamp(72px, 9vh, 110px);
+        display: flex;
+        justify-content: center;
       }
 
       .unison-banner {
         position: relative;
         display: flex;
-        align-items: center;
+        align-items: flex-end;
         width: 100%;
+        max-width: 1040px;
         aspect-ratio: 1024 / 288;
-        min-height: 290px;
+        min-height: 268px;
+        border-radius: 14px;
         overflow: hidden;
         text-decoration: none;
         color: var(--aged-parchment);
         background-color: #241511;
-        border-top: 1px solid rgba(200, 147, 74, 0.26);
-        border-bottom: 1px solid rgba(200, 147, 74, 0.26);
+        border: 1px solid rgba(200, 147, 74, 0.24);
+        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.42);
       }
 
       .unison-banner__bg {
@@ -401,10 +388,10 @@
         inset: 0;
         background: linear-gradient(
           90deg,
-          rgba(22, 13, 11, 0.72) 0%,
-          rgba(28, 17, 14, 0.44) 36%,
-          rgba(28, 17, 14, 0.08) 58%,
-          transparent 75%
+          rgba(22, 13, 11, 0.74) 0%,
+          rgba(28, 17, 14, 0.44) 38%,
+          rgba(28, 17, 14, 0.08) 60%,
+          transparent 78%
         );
         pointer-events: none;
       }
@@ -412,8 +399,8 @@
       .unison-banner__content {
         position: relative;
         z-index: 2;
-        width: min(540px, 100%);
-        padding: clamp(28px, 4vw, 48px) clamp(24px, 5vw, 68px);
+        width: min(470px, 100%);
+        padding: clamp(36px, 4.5vw, 52px) clamp(24px, 3.6vw, 44px) clamp(24px, 2.8vw, 34px);
       }
 
       .unison-banner__kicker {
@@ -422,32 +409,32 @@
         letter-spacing: 0.24em;
         text-transform: uppercase;
         color: var(--vintage-ochre);
-        margin-bottom: 10px;
+        margin-bottom: 8px;
       }
 
       .unison-banner__title {
         font-family: var(--font-display);
-        font-size: clamp(2.1rem, 4.4vw, 3.5rem);
+        font-size: clamp(1.9rem, 3.6vw, 2.9rem);
         font-weight: 600;
         letter-spacing: 0.14em;
         line-height: 1;
         color: var(--aged-parchment);
-        margin-bottom: 14px;
+        margin-bottom: 10px;
       }
 
       .unison-banner__text {
-        font-size: clamp(0.92rem, 1.2vw, 1.02rem);
-        line-height: 1.65;
+        font-size: clamp(0.86rem, 1.08vw, 0.96rem);
+        line-height: 1.58;
         color: rgba(229, 211, 180, 0.86);
-        max-width: 40ch;
-        margin-bottom: 18px;
+        max-width: 38ch;
+        margin-bottom: 14px;
       }
 
       .unison-banner__cta {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        font-size: 12px;
+        font-size: 11px;
         font-weight: 500;
         letter-spacing: 0.18em;
         text-transform: uppercase;
@@ -463,13 +450,18 @@
 
       .unison-banner:focus-visible {
         outline: 2px solid var(--vintage-ochre);
-        outline-offset: -2px;
+        outline-offset: 2px;
       }
 
       @media (max-width: 720px) {
+        .unison-section {
+          margin-top: 24px;
+        }
+
         .unison-banner {
           aspect-ratio: auto;
-          min-height: 320px;
+          min-height: 290px;
+          border-radius: 12px;
         }
 
         .unison-banner__bg {
@@ -480,7 +472,7 @@
           background: linear-gradient(
             90deg,
             rgba(22, 13, 11, 0.88) 0%,
-            rgba(28, 17, 14, 0.72) 55%,
+            rgba(28, 17, 14, 0.72) 56%,
             rgba(28, 17, 14, 0.24) 100%
           );
         }
@@ -548,66 +540,23 @@
         </div>
       </section>
 
-      <section class="intro-section" aria-label="О сайте">
+      <section class="intro-section" aria-label="Письмо читателю">
         <article class="paper-scrap">
-          <div class="paper-scrap__sheet" aria-hidden="true">
-            <svg
-              class="paper-scrap__svg"
-              viewBox="0 0 800 320"
-              preserveAspectRatio="none"
-            >
-              <defs>
-                <linearGradient id="scrapTone" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#eadbc0" />
-                  <stop offset="52%" stop-color="#e5d3b4" />
-                  <stop offset="100%" stop-color="#d8c19b" />
-                </linearGradient>
-                <filter id="scrapGrain" x="0%" y="0%" width="100%" height="100%">
-                  <feTurbulence
-                    type="fractalNoise"
-                    baseFrequency="0.65"
-                    numOctaves="3"
-                    seed="11"
-                    result="noise"
-                  />
-                  <feColorMatrix
-                    type="matrix"
-                    values="0 0 0 0 0.32  0 0 0 0 0.19  0 0 0 0 0.13  0 0 0 0.065 0"
-                    in="noise"
-                    result="tintedNoise"
-                  />
-                  <feComposite in="tintedNoise" in2="SourceGraphic" operator="atop" />
-                </filter>
-              </defs>
-              <path
-                d="M 14 14 L 44 10 L 72 15 L 108 11 L 139 14 L 178 9 L 214 14 L 252 10 L 296 15 L 334 11 L 378 14 L 418 9 L 456 14 L 502 10 L 544 15 L 584 11 L 626 14 L 668 9 L 708 15 L 748 11 L 786 15
-                   L 789 48 L 783 84 L 788 122 L 784 162 L 790 202 L 784 244 L 789 282 L 783 308
-                   L 744 304 L 706 311 L 664 306 L 622 310 L 578 304 L 538 310 L 494 305 L 452 311 L 410 306 L 368 310 L 324 304 L 284 311 L 242 306 L 200 310 L 158 305 L 116 311 L 74 305 L 36 309 L 13 305
-                   L 10 268 L 15 228 L 9 186 L 15 144 L 10 102 L 16 62 Z"
-                fill="url(#scrapTone)"
-                stroke="rgba(82, 49, 33, 0.28)"
-                stroke-width="1.2"
-              />
-              <path
-                d="M 14 14 L 44 10 L 72 15 L 108 11 L 139 14 L 178 9 L 214 14 L 252 10 L 296 15 L 334 11 L 378 14 L 418 9 L 456 14 L 502 10 L 544 15 L 584 11 L 626 14 L 668 9 L 708 15 L 748 11 L 786 15
-                   L 789 48 L 783 84 L 788 122 L 784 162 L 790 202 L 784 244 L 789 282 L 783 308
-                   L 744 304 L 706 311 L 664 306 L 622 310 L 578 304 L 538 310 L 494 305 L 452 311 L 410 306 L 368 310 L 324 304 L 284 311 L 242 306 L 200 310 L 158 305 L 116 311 L 74 305 L 36 309 L 13 305
-                   L 10 268 L 15 228 L 9 186 L 15 144 L 10 102 L 16 62 Z"
-                fill="url(#scrapTone)"
-                filter="url(#scrapGrain)"
-                opacity="0.72"
-              />
-            </svg>
-          </div>
-          <div class="paper-scrap__content">
-            <div class="paper-scrap__kicker">superiormor.ru</div>
-            <p class="paper-scrap__text">
-              Здесь будет пара вводных предложений о том, что это за сайт и зачем он создан.
-            </p>
-            <p class="paper-scrap__text">
-              Тексты, книги и проекты — всё собрано в одном пространстве, чтобы ввести в курс дела с первых строк.
-            </p>
-          </div>
+          <img
+            class="paper-scrap__sheet"
+            src="/assets/paper-scrap.webp"
+            width="1171"
+            height="527"
+            alt=""
+            aria-hidden="true"
+          />
+          <img
+            class="paper-scrap__letter"
+            src="/assets/letter-handwriting.webp"
+            width="4324"
+            height="1536"
+            alt="Здравствуй, выходец из моего паблика. Я долго думал, в каком виде дать почитать тебе Unison. А потом вспомнил, что программист и решил написать сайт. Помимо книги, ты также сможешь найти тут всё, к чему я приложил руку: песни, видео и просто длинные посты, которые не уместились в TG. Приятного просмотра. С любовью, Superior.Mor"
+          />
         </article>
       </section>
 
