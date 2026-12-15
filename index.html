@@ -219,8 +219,23 @@
         transition: opacity 0.7s ease;
       }
 
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+
       .brand-wordmark__dot {
-        color: var(--vintage-ochre);
+        display: inline-block;
+        width: 0.105em;
+        height: 0.105em;
+        margin: 0 0.055em 0 0.02em;
+        border-radius: 50%;
+        background-color: var(--aged-parchment);
+        vertical-align: baseline;
       }
 
       .brand-wordmark a {
@@ -387,9 +402,7 @@
 
     <!-- Full-Width Hero Wordmark -> Sticky Header Title -->
     <h1 class="brand-wordmark" id="wordmark">
-      <a href="#top" aria-label="SUPERIOR.MOR — в начало">
-        SUPERIOR<span class="brand-wordmark__dot">.</span>MOR
-      </a>
+      <a href="#top" aria-label="SUPERIOR.MOR — в начало">SUPERIOR<span class="brand-wordmark__dot"><span class="sr-only">.</span></span>MOR</a>
     </h1>
 
     <main id="top">
@@ -453,7 +466,7 @@
           wordmark.style.fontSize = refSize + "px";
           const measuredWidth = wordmark.scrollWidth || 800;
 
-          const targetHeroWidth = Math.min(vw * 0.91, 1560);
+          const targetHeroWidth = vw * 0.9;
           heroFontSize = Math.max(32, (targetHeroWidth / measuredWidth) * refSize);
           wordmark.style.fontSize = heroFontSize.toFixed(2) + "px";
 
@@ -562,6 +575,10 @@
 
         window.addEventListener("scroll", onScroll, { passive: true });
         window.addEventListener("resize", fitWordmark, { passive: true });
+        window.addEventListener("load", fitWordmark, { passive: true });
+        if (document.fonts && document.fonts.addEventListener) {
+          document.fonts.addEventListener("loadingdone", fitWordmark);
+        }
 
         if (document.readyState === "loading") {
           document.addEventListener("DOMContentLoaded", runPreloader);
