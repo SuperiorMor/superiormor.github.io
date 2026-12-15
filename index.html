@@ -41,6 +41,8 @@
         --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
         --header-h: 64px;
+        --page-gutter: clamp(16px, 3vw, 44px);
+        --page-max: 1400px;
       }
 
       * {
@@ -296,41 +298,48 @@
       /* -----------------------------------------
          Below-the-Fold Sections
          ----------------------------------------- */
-      .intro-section {
+      .intro-section,
+      .unison-section {
         position: relative;
-        z-index: 42;
-        padding: calc(var(--header-h) + clamp(22px, 3vh, 38px)) clamp(16px, 4vw, 48px) 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
+        width: 100%;
+        max-width: calc(var(--page-max) + var(--page-gutter) * 2);
+        margin-inline: auto;
+        padding-inline: var(--page-gutter);
       }
 
-      /* Torn Aged Parchment Scrap + Original Freeform Handwriting */
+      .intro-section {
+        z-index: 42;
+        padding-top: calc(var(--header-h) + clamp(22px, 3vh, 36px));
+      }
+
+      /* Straight-Cut Aged Parchment Sheet Torn at Bottom + Handwritten Letter */
       .paper-scrap {
         position: relative;
-        width: min(820px, 100%);
-        aspect-ratio: 1171 / 527;
+        width: 100%;
+        aspect-ratio: 2052 / 444;
         display: grid;
         place-items: center;
+        padding-bottom: 4.5%;
         filter: drop-shadow(0 24px 44px rgba(0, 0, 0, 0.56))
           drop-shadow(0 4px 12px rgba(0, 0, 0, 0.34));
       }
 
       .paper-scrap__sheet {
-        grid-area: 1 / 1;
+        position: absolute;
+        inset: 0;
         width: 100%;
         height: 100%;
         display: block;
-        object-fit: contain;
+        object-fit: cover;
+        object-position: center bottom;
         user-select: none;
         pointer-events: none;
       }
 
       .paper-scrap__letter {
-        grid-area: 1 / 1;
         position: relative;
         z-index: 1;
-        width: 84%;
+        width: 90%;
         height: auto;
         display: block;
         mix-blend-mode: multiply;
@@ -339,25 +348,20 @@
         pointer-events: none;
       }
 
-      /* Compact Rounded Unison Card */
+      /* Full-Width-within-Gutters Rounded Unison Card */
       .unison-section {
-        position: relative;
         z-index: 38;
-        width: 100%;
-        margin-top: clamp(-42px, -3vw, -22px);
-        padding: 0 clamp(20px, 5vw, 72px) clamp(72px, 9vh, 110px);
-        display: flex;
-        justify-content: center;
+        margin-top: clamp(22px, 3vh, 36px);
+        padding-bottom: clamp(64px, 9vh, 110px);
       }
 
       .unison-banner {
         position: relative;
         display: flex;
-        align-items: flex-end;
+        align-items: center;
         width: 100%;
-        max-width: 1040px;
         aspect-ratio: 1024 / 288;
-        min-height: 268px;
+        min-height: 280px;
         border-radius: 14px;
         overflow: hidden;
         text-decoration: none;
@@ -388,7 +392,7 @@
         inset: 0;
         background: linear-gradient(
           90deg,
-          rgba(22, 13, 11, 0.74) 0%,
+          rgba(22, 13, 11, 0.72) 0%,
           rgba(28, 17, 14, 0.44) 38%,
           rgba(28, 17, 14, 0.08) 60%,
           transparent 78%
@@ -399,8 +403,8 @@
       .unison-banner__content {
         position: relative;
         z-index: 2;
-        width: min(470px, 100%);
-        padding: clamp(36px, 4.5vw, 52px) clamp(24px, 3.6vw, 44px) clamp(24px, 2.8vw, 34px);
+        width: min(520px, 100%);
+        padding: clamp(28px, 3.8vw, 48px) clamp(24px, 3.8vw, 52px);
       }
 
       .unison-banner__kicker {
@@ -414,20 +418,20 @@
 
       .unison-banner__title {
         font-family: var(--font-display);
-        font-size: clamp(1.9rem, 3.6vw, 2.9rem);
+        font-size: clamp(2rem, 4vw, 3.2rem);
         font-weight: 600;
         letter-spacing: 0.14em;
         line-height: 1;
         color: var(--aged-parchment);
-        margin-bottom: 10px;
+        margin-bottom: 12px;
       }
 
       .unison-banner__text {
-        font-size: clamp(0.86rem, 1.08vw, 0.96rem);
-        line-height: 1.58;
+        font-size: clamp(0.88rem, 1.15vw, 1rem);
+        line-height: 1.6;
         color: rgba(229, 211, 180, 0.86);
-        max-width: 38ch;
-        margin-bottom: 14px;
+        max-width: 40ch;
+        margin-bottom: 16px;
       }
 
       .unison-banner__cta {
@@ -454,8 +458,13 @@
       }
 
       @media (max-width: 720px) {
-        .unison-section {
-          margin-top: 24px;
+        .paper-scrap {
+          min-height: 150px;
+          padding-bottom: 24px;
+        }
+
+        .paper-scrap__letter {
+          width: 95%;
         }
 
         .unison-banner {
@@ -544,17 +553,17 @@
         <article class="paper-scrap">
           <img
             class="paper-scrap__sheet"
-            src="/assets/paper-scrap.webp"
-            width="1171"
-            height="527"
+            src="/assets/paper-sheet.webp"
+            width="2052"
+            height="444"
             alt=""
             aria-hidden="true"
           />
           <img
             class="paper-scrap__letter"
             src="/assets/letter-handwriting.webp"
-            width="4324"
-            height="1536"
+            width="4501"
+            height="651"
             alt="Здравствуй, выходец из моего паблика. Я долго думал, в каком виде дать почитать тебе Unison. А потом вспомнил, что программист и решил написать сайт. Помимо книги, ты также сможешь найти тут всё, к чему я приложил руку: песни, видео и просто длинные посты, которые не уместились в TG. Приятного просмотра. С любовью, Superior.Mor"
           />
         </article>
