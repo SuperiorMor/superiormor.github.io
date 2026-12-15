@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Крымский дневник — SUPERIOR•MOR</title>
+    <meta
+      name="description"
+      content="Крымский дневник — книга на superiormor.ru. Читалка с главами, оглавлением и прямыми ссылками."
+    />
+    <meta name="theme-color" content="#1b252a" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400&family=Inter:wght@400;500&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+
+        /* Brand Palette */
+        --deep-ink: #1b252a;
+        --deep-ink-card: #161f24;
+        --aged-parchment: #e5d3b4;
+        --aged-parchment-70: rgba(229, 211, 180, 0.72);
+        --aged-parchment-25: rgba(229, 211, 180, 0.25);
+        --aged-parchment-12: rgba(229, 211, 180, 0.12);
+        --vintage-ochre: #c8934a;
+        --burnt-terracotta: #9c3e34;
+        --warm-mahogany: #523121;
+
+        /* Fonts */
+        --font-display: "Cormorant Garamond", "Didot", "Times New Roman", Georgia, serif;
+        --font-book: "Literata", Georgia, "Times New Roman", serif;
+        --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+        /* Layout */
+        --header-h: 64px;
+        --page-gutter: clamp(20px, 6vw, 136px);
+        --reader-size: 19px;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html {
+        background-color: var(--deep-ink);
+        scroll-behavior: smooth;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+
+      html::-webkit-scrollbar,
+      body::-webkit-scrollbar {
+        display: none;
+      }
+
+      body {
+        min-height: 100dvh;
+        background-color: var(--deep-ink);
+        background-image: url("/assets/bg-texture.webp");
+        background-image: image-set(
+          url("/assets/bg-texture.avif") type("image/avif"),
+          url("/assets/bg-texture.webp") type("image/webp")
+        );
+        background-repeat: repeat;
+        background-size: 1152px 1152px;
+        color: var(--aged-parchment);
+        font-family: var(--font-sans);
+        overflow-x: hidden;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+
+      /* -----------------------------------------
+         Top Header (Matches Main Site Swept Bar)
+         ----------------------------------------- */
+      .top-bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: var(--header-h);
+        z-index: 50;
+        background: var(--aged-parchment);
+        border-bottom: 1px solid rgba(27, 37, 42, 0.14);
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        padding-inline: clamp(16px, 3vw, 40px);
+      }
+
+      .top-bar__back {
+        justify-self: start;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--deep-ink);
+        opacity: 0.78;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+
+      .top-bar__back:hover,
+      .top-bar__back:focus-visible {
+        opacity: 1;
+        transform: translateX(-2px);
+      }
+
+      .top-bar__brand {
+        justify-self: center;
+        display: inline-flex;
+        align-items: center;
+        text-decoration: none;
+      }
+
+      .top-bar__logo {
+        display: block;
+        height: clamp(15px, 1.8vw, 21px);
+        width: auto;
+      }
+
+      .top-bar__status {
+        justify-self: end;
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--warm-mahogany);
+        white-space: nowrap;
+      }
+
+      .read-progress {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -2px;
+        height: 2px;
+        background: rgba(27, 37, 42, 0.08);
+        overflow: hidden;
+        pointer-events: none;
+      }
+
+      .read-progress__fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--warm-mahogany), var(--burnt-terracotta), var(--vintage-ochre));
+        transition: width 0.08s linear;
+      }
+
+      /* -----------------------------------------
+         Page Shell
+         ----------------------------------------- */
+      .reader-shell {
+        width: 100%;
+        padding: calc(var(--header-h) + clamp(24px, 3.6vh, 44px)) var(--page-gutter)
+          clamp(72px, 10vh, 120px);
+      }
+
+      /* -----------------------------------------
+         Narrow Atmospheric Header Strip
+         ----------------------------------------- */
+      .reader-banner {
+        width: 100%;
+        filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.44));
+      }
+
+      .reader-banner__img {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 3840 / 300;
+        min-height: 54px;
+        object-fit: cover;
+        border-radius: 10px;
+      }
+
+      /* -----------------------------------------
+         Table of Contents & Reader Toolbar
+         ----------------------------------------- */
+      .reader-layout {
+        margin-top: clamp(20px, 2.8vw, 36px);
+        display: grid;
+        grid-template-columns: minmax(220px, 270px) minmax(0, 1fr);
+        gap: clamp(20px, 2.6vw, 38px);
+        align-items: start;
+      }
+
+      .toc-panel {
+        position: sticky;
+        top: calc(var(--header-h) + 22px);
+        border-radius: 12px;
+        border: 1px solid var(--aged-parchment-12);
+        background: rgba(20, 28, 32, 0.72);
+        backdrop-filter: blur(6px);
+        padding: 20px;
+      }
+
+      .toc-panel__label {
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--vintage-ochre);
+        margin-bottom: 14px;
+      }
+
+      .toc-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        max-height: calc(100dvh - 300px);
+        overflow-y: auto;
+        scrollbar-width: none;
+      }
+
+      .toc-list::-webkit-scrollbar {
+        display: none;
+      }
+
+      .toc-link {
+        display: grid;
+        grid-template-columns: 32px 1fr;
+        align-items: baseline;
+        gap: 6px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        text-decoration: none;
+        color: var(--aged-parchment-70);
+        font-size: 14px;
+        line-height: 1.35;
+        transition: background-color 0.2s ease, color 0.2s ease;
+      }
+
+      .toc-link:hover,
+      .toc-link:focus-visible {
+        background: rgba(229, 211, 180, 0.08);
+        color: var(--aged-parchment);
+      }
+
+      .toc-link.is-active {
+        background: rgba(200, 147, 74, 0.14);
+        color: var(--aged-parchment);
+      }
+
+      .toc-link__num {
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--vintage-ochre);
+      }
+
+      .toc-resume {
+        display: none;
+        margin-top: 14px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(200, 147, 74, 0.28);
+        color: var(--vintage-ochre);
+        text-decoration: none;
+        font-size: 12px;
+        line-height: 1.35;
+        transition: background-color 0.2s ease, color 0.2s ease;
+      }
+
+      .toc-resume.is-visible {
+        display: block;
+      }
+
+      .toc-resume:hover,
+      .toc-resume:focus-visible {
+        background: rgba(200, 147, 74, 0.14);
+        color: var(--aged-parchment);
+      }
+
+      .toc-controls {
+        margin-top: 18px;
+        padding-top: 16px;
+        border-top: 1px solid var(--aged-parchment-12);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .control-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .control-row__label {
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--aged-parchment-70);
+      }
+
+      .seg-group {
+        display: inline-flex;
+        border: 1px solid var(--aged-parchment-25);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+
+      .seg-btn {
+        border: 0;
+        background: transparent;
+        color: var(--aged-parchment-70);
+        font-family: var(--font-sans);
+        font-size: 12px;
+        font-weight: 500;
+        padding: 5px 10px;
+        cursor: pointer;
+        transition: background-color 0.2s ease, color 0.2s ease;
+      }
+
+      .seg-btn + .seg-btn {
+        border-left: 1px solid var(--aged-parchment-12);
+      }
+
+      .seg-btn:hover {
+        color: var(--aged-parchment);
+      }
+
+      .seg-btn.is-active {
+        background: var(--aged-parchment);
+        color: var(--deep-ink);
+      }
+
+      /* -----------------------------------------
+         Book Manuscript Reading Surface
+         ----------------------------------------- */
+      .manuscript {
+        border-radius: 14px;
+        border: 1px solid var(--aged-parchment-12);
+        background: rgba(20, 28, 32, 0.88);
+        color: var(--aged-parchment);
+        padding: clamp(28px, 4.2vw, 60px) clamp(24px, 4.8vw, 68px);
+        box-shadow: 0 28px 56px rgba(0, 0, 0, 0.45);
+        transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+      }
+
+      .manuscript.is-parchment {
+        background: #e5d3b4;
+        color: #1b252a;
+        border-color: rgba(82, 49, 33, 0.28);
+      }
+
+      .manuscript__notice {
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        color: var(--vintage-ochre);
+        padding-bottom: 20px;
+        margin-bottom: clamp(24px, 4vw, 42px);
+        border-bottom: 1px solid var(--aged-parchment-12);
+      }
+
+      .manuscript.is-parchment .manuscript__notice {
+        color: var(--warm-mahogany);
+        border-bottom-color: rgba(82, 49, 33, 0.16);
+      }
+
+      .chapter {
+        scroll-margin-top: calc(var(--header-h) + 28px);
+        width: 100%;
+      }
+
+      .chapter + .chapter {
+        margin-top: clamp(44px, 6vw, 72px);
+        padding-top: clamp(44px, 6vw, 72px);
+        border-top: 1px solid var(--aged-parchment-12);
+      }
+
+      .manuscript.is-parchment .chapter + .chapter {
+        border-top-color: rgba(82, 49, 33, 0.16);
+      }
+
+      .chapter__head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 24px;
+      }
+
+      .chapter__num {
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--vintage-ochre);
+        margin-bottom: 8px;
+      }
+
+      .manuscript.is-parchment .chapter__num {
+        color: var(--burnt-terracotta);
+      }
+
+      .chapter__title {
+        font-family: var(--font-display);
+        font-size: clamp(1.8rem, 3.2vw, 2.5rem);
+        font-weight: 600;
+        line-height: 1.12;
+      }
+
+      .chapter__anchor {
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--aged-parchment-12);
+        background: transparent;
+        color: var(--aged-parchment-70);
+        font-family: var(--font-sans);
+        font-size: 12px;
+        cursor: pointer;
+        transition: border-color 0.2s ease, color 0.2s ease;
+      }
+
+      .manuscript.is-parchment .chapter__anchor {
+        border-color: rgba(82, 49, 33, 0.22);
+        color: var(--warm-mahogany);
+      }
+
+      .chapter__anchor:hover,
+      .chapter__anchor:focus-visible {
+        border-color: var(--vintage-ochre);
+        color: var(--vintage-ochre);
+      }
+
+      .chapter__epigraph {
+        font-family: var(--font-book);
+        font-style: italic;
+        font-size: calc(var(--reader-size) * 0.9);
+        line-height: 1.6;
+        color: var(--aged-parchment-70);
+        border-left: 2px solid var(--vintage-ochre);
+        padding-left: 16px;
+        margin-bottom: 26px;
+      }
+
+      .manuscript.is-parchment .chapter__epigraph {
+        color: var(--warm-mahogany);
+        border-left-color: var(--burnt-terracotta);
+      }
+
+      .chapter__prose {
+        font-family: var(--font-book);
+        font-size: var(--reader-size);
+        line-height: 1.78;
+        font-feature-settings: "kern" 1, "liga" 1;
+      }
+
+      .chapter__prose p + p {
+        margin-top: 1.15em;
+      }
+
+      .chapter__prose > p:first-of-type::first-letter {
+        float: left;
+        font-family: var(--font-display);
+        font-size: 3.35em;
+        line-height: 0.82;
+        padding-right: 0.14em;
+        padding-top: 0.06em;
+        font-weight: 600;
+        color: var(--vintage-ochre);
+      }
+
+      .manuscript.is-parchment .chapter__prose > p:first-of-type::first-letter {
+        color: var(--burnt-terracotta);
+      }
+
+      .chapter-end-mark {
+        text-align: center;
+        margin-top: 32px;
+        font-size: 14px;
+        letter-spacing: 0.4em;
+        color: var(--vintage-ochre);
+        opacity: 0.72;
+      }
+
+      .manuscript.is-parchment .chapter-end-mark {
+        color: var(--warm-mahogany);
+      }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 28px;
+        transform: translate(-50%, 16px);
+        z-index: 80;
+        padding: 10px 18px;
+        border-radius: 999px;
+        background: var(--aged-parchment);
+        color: var(--deep-ink);
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.08em;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease, transform 0.25s ease;
+      }
+
+      .toast.is-visible {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+
+      @media (max-width: 900px) {
+        .reader-layout {
+          grid-template-columns: 1fr;
+        }
+
+        .toc-panel {
+          position: static;
+        }
+
+        .toc-list {
+          max-height: none;
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+          gap: 6px;
+        }
+      }
+
+      @media (max-width: 600px) {
+        .top-bar__status {
+          display: none;
+        }
+
+        .top-bar {
+          grid-template-columns: auto 1fr;
+        }
+
+        .top-bar__brand {
+          justify-self: end;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top-bar">
+      <a class="top-bar__back" href="/">← Главная</a>
+      <a class="top-bar__brand" href="/" aria-label="SUPERIOR•MOR — на главную">
+        <img
+          class="top-bar__logo"
+          src="/assets/wordmark-ink.svg"
+          width="4096"
+          height="632"
+          alt="SUPERIOR•MOR"
+        />
+      </a>
+      <div class="top-bar__status" id="readProgressLabel">КРЫМ · 0%</div>
+      <div class="read-progress" aria-hidden="true">
+        <div class="read-progress__fill" id="readProgressFill"></div>
+      </div>
+    </header>
+
+    <main class="reader-shell">
+      <div class="reader-banner">
+        <h1 class="sr-only">Крымский дневник</h1>
+        <img
+          class="reader-banner__img"
+          src="/assets/crimea-header.png"
+          width="3840"
+          height="300"
+          alt="CRIMEA"
+        />
+      </div>
+
+      <div class="reader-layout">
+        <aside class="toc-panel" id="toc" aria-label="Оглавление и настройки">
+          <div class="toc-panel__label">Оглавление</div>
+          <ul class="toc-list">
+            <li>
+              <a class="toc-link is-active" href="#glava-1" data-chapter="glava-1">
+                <span class="toc-link__num">I</span>
+                <span>Глава первая</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="#glava-2" data-chapter="glava-2">
+                <span class="toc-link__num">II</span>
+                <span>Глава вторая</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="#glava-3" data-chapter="glava-3">
+                <span class="toc-link__num">III</span>
+                <span>Глава третья</span>
+              </a>
+            </li>
+          </ul>
+
+          <a class="toc-resume" id="resumeReadBtn" href="#glava-1">Продолжить</a>
+
+          <div class="toc-controls">
+            <div class="control-row">
+              <span class="control-row__label">Бумага</span>
+              <div class="seg-group" role="group" aria-label="Тема чтения">
+                <button type="button" class="seg-btn is-active" data-theme="dark">Ночь</button>
+                <button type="button" class="seg-btn" data-theme="parchment">Пергамент</button>
+              </div>
+            </div>
+            <div class="control-row">
+              <span class="control-row__label">Шрифт</span>
+              <div class="seg-group" role="group" aria-label="Размер шрифта">
+                <button type="button" class="seg-btn" id="fontSmaller" aria-label="Уменьшить шрифт">
+                  A−
+                </button>
+                <button type="button" class="seg-btn" id="fontReset" aria-label="Сбросить размер">
+                  19
+                </button>
+                <button type="button" class="seg-btn" id="fontLarger" aria-label="Увеличить шрифт">
+                  A+
+                </button>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <section class="manuscript" id="manuscript" aria-label="Текст дневника">
+          <div class="manuscript__notice">
+            Демо-разметка под «Крымский дневник» · сюда можно вставлять готовые главы (внутри оглавления список прокручивается, поэтому свободно влезут все 16 глав)
+          </div>
+
+          <article class="chapter" id="glava-1">
+            <header class="chapter__head">
+              <div>
+                <div class="chapter__num">Глава I</div>
+                <h2 class="chapter__title">Глава первая</h2>
+              </div>
+              <button
+                type="button"
+                class="chapter__anchor"
+                data-copy-hash="#glava-1"
+                title="Скопировать ссылку на главу"
+              >
+                #glava-1
+              </button>
+            </header>
+            <blockquote class="chapter__epigraph">
+              Короткий эпиграф или дата записи — сюда встанет вступление первой главы.
+            </blockquote>
+            <div class="chapter__prose">
+              <p>
+                Сюда встанет текст первой главы Крымского дневника. Блок растянут на полную
+                доступную ширину рядом с оглавлением, а при нажатии на главу слева страница мягко
+                перелистывается к заголовку без лишней рамки вокруг текста.
+              </p>
+              <p>
+                Сверху задаёт настроение 4K-полоса заката с надписью CRIMEA. По такому же принципу
+                можно просто копировать блок `<article class="chapter">` для всех шестнадцати глав.
+              </p>
+            </div>
+            <div class="chapter-end-mark" aria-hidden="true">• ◆ •</div>
+          </article>
+
+          <article class="chapter" id="glava-2">
+            <header class="chapter__head">
+              <div>
+                <div class="chapter__num">Глава II</div>
+                <h2 class="chapter__title">Глава вторая</h2>
+              </div>
+              <button
+                type="button"
+                class="chapter__anchor"
+                data-copy-hash="#glava-2"
+                title="Скопировать ссылку на главу"
+              >
+                #glava-2
+              </button>
+            </header>
+            <div class="chapter__prose">
+              <p>
+                Вторая демо-глава. Кнопка `#glava-2` справа копирует прямую ссылку на эту главу
+                в буфер обмена для публикации или оглавления.
+              </p>
+            </div>
+            <div class="chapter-end-mark" aria-hidden="true">• ◆ •</div>
+          </article>
+
+          <article class="chapter" id="glava-3">
+            <header class="chapter__head">
+              <div>
+                <div class="chapter__num">Глава III</div>
+                <h2 class="chapter__title">Глава третья</h2>
+              </div>
+              <button
+                type="button"
+                class="chapter__anchor"
+                data-copy-hash="#glava-3"
+                title="Скопировать ссылку на главу"
+              >
+                #glava-3
+              </button>
+            </header>
+            <div class="chapter__prose">
+              <p>
+                Третья демо-глава. Вся прогресс-шкала, закладка текущей главы и переключение
+                «Ночь / Пергамент» здесь работают независимо под ключами `crimea-*`.
+              </p>
+            </div>
+            <div class="chapter-end-mark" aria-hidden="true">◆</div>
+          </article>
+        </section>
+      </div>
+    </main>
+
+    <div class="toast" id="copyToast" role="status" aria-live="polite">Ссылка скопирована</div>
+
+    <script>
+      (() => {
+        const manuscript = document.getElementById("manuscript");
+        const progressFill = document.getElementById("readProgressFill");
+        const progressLabel = document.getElementById("readProgressLabel");
+        const resumeBtn = document.getElementById("resumeReadBtn");
+        const tocLinks = Array.from(document.querySelectorAll(".toc-link"));
+        const chapters = Array.from(document.querySelectorAll(".chapter"));
+        const themeBtns = Array.from(document.querySelectorAll("[data-theme]"));
+        const fontSmaller = document.getElementById("fontSmaller");
+        const fontReset = document.getElementById("fontReset");
+        const fontLarger = document.getElementById("fontLarger");
+        const copyToast = document.getElementById("copyToast");
+
+        let fontSize = Number(localStorage.getItem("crimea-font-size") || 19);
+        if (Number.isNaN(fontSize) || fontSize < 15 || fontSize > 25) fontSize = 19;
+
+        function applyFontSize(size) {
+          fontSize = Math.max(15, Math.min(25, size));
+          document.documentElement.style.setProperty("--reader-size", `${fontSize}px`);
+          fontReset.textContent = String(fontSize);
+          localStorage.setItem("crimea-font-size", String(fontSize));
+        }
+
+        function applyTheme(theme) {
+          const isParchment = theme === "parchment";
+          manuscript.classList.toggle("is-parchment", isParchment);
+          themeBtns.forEach((btn) => {
+            btn.classList.toggle("is-active", btn.dataset.theme === theme);
+          });
+          localStorage.setItem("crimea-theme", theme);
+        }
+
+        themeBtns.forEach((btn) => {
+          btn.addEventListener("click", () => applyTheme(btn.dataset.theme));
+        });
+
+        fontSmaller.addEventListener("click", () => applyFontSize(fontSize - 1));
+        fontLarger.addEventListener("click", () => applyFontSize(fontSize + 1));
+        fontReset.addEventListener("click", () => applyFontSize(19));
+
+        applyFontSize(fontSize);
+        applyTheme(localStorage.getItem("crimea-theme") === "parchment" ? "parchment" : "dark");
+
+        const savedChapter = localStorage.getItem("crimea-bookmark");
+        if (
+          resumeBtn &&
+          !window.location.hash &&
+          savedChapter &&
+          savedChapter !== "glava-1" &&
+          document.getElementById(savedChapter)
+        ) {
+          resumeBtn.href = `#${savedChapter}`;
+          const matchLink = tocLinks.find((l) => l.dataset.chapter === savedChapter);
+          const title = matchLink ? matchLink.textContent.trim() : savedChapter;
+          resumeBtn.textContent = `Продолжить: ${title}`;
+          resumeBtn.classList.add("is-visible");
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+          copyToast.textContent = msg;
+          copyToast.classList.add("is-visible");
+          window.clearTimeout(toastTimer);
+          toastTimer = window.setTimeout(() => {
+            copyToast.classList.remove("is-visible");
+          }, 1800);
+        }
+
+        document.querySelectorAll("[data-copy-hash]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const hash = btn.getAttribute("data-copy-hash");
+            const url = `${window.location.origin}${window.location.pathname}${hash}`;
+            history.replaceState(null, "", hash);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(url).then(
+                () => showToast(`Скопировано: ${hash}`),
+                () => showToast(`Якорь: ${hash}`)
+              );
+            } else {
+              showToast(`Якорь: ${hash}`);
+            }
+          });
+        });
+
+        function updateProgress() {
+          const rect = manuscript.getBoundingClientRect();
+          const scrollable = Math.max(1, rect.height - window.innerHeight * 0.55);
+          const progressed = Math.max(0, Math.min(1, (window.innerHeight * 0.35 - rect.top) / scrollable));
+          const pct = Math.round(progressed * 100);
+          progressFill.style.width = `${pct}%`;
+          progressLabel.textContent = `КРЫМ · ${pct}%`;
+
+          let currentId = chapters[0]?.id || "glava-1";
+          for (const ch of chapters) {
+            if (ch.getBoundingClientRect().top <= 160) {
+              currentId = ch.id;
+            }
+          }
+          tocLinks.forEach((link) => {
+            link.classList.toggle("is-active", link.dataset.chapter === currentId);
+          });
+          if (pct > 4) {
+            localStorage.setItem("crimea-bookmark", currentId);
+          }
+        }
+
+        window.addEventListener("scroll", updateProgress, { passive: true });
+        updateProgress();
+      })();
+    </script>
+  </body>
+</html>

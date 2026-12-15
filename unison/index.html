@@ -186,7 +186,7 @@
         display: block;
         width: 100%;
         height: auto;
-        aspect-ratio: 1024 / 80;
+        aspect-ratio: 3840 / 300;
         min-height: 54px;
         object-fit: cover;
         border-radius: 10px;
@@ -227,6 +227,13 @@
         display: flex;
         flex-direction: column;
         gap: 4px;
+        max-height: calc(100dvh - 300px);
+        overflow-y: auto;
+        scrollbar-width: none;
+      }
+
+      .toc-list::-webkit-scrollbar {
+        display: none;
       }
 
       .toc-link {
@@ -531,6 +538,7 @@
         }
 
         .toc-list {
+          max-height: none;
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
           gap: 6px;
@@ -576,8 +584,8 @@
         <img
           class="reader-banner__img"
           src="/assets/unison-header.png"
-          width="1024"
-          height="80"
+          width="3840"
+          height="300"
           alt="UNISON"
         />
       </div>
