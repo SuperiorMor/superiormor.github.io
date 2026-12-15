@@ -1,10 +1,16 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" class="is-locked">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SUPERIOR•MOR</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      if ("scrollRestoration" in history) {
+        history.scrollRestoration = "manual";
+      }
+      window.scrollTo(0, 0);
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -48,6 +54,13 @@
         scroll-behavior: smooth;
       }
 
+      html.is-locked,
+      body.is-locked {
+        overflow: hidden;
+        height: 100dvh;
+        overscroll-behavior: none;
+      }
+
       body {
         min-height: 100dvh;
         background-color: var(--deep-ink);
@@ -65,10 +78,6 @@
         text-rendering: optimizeLegibility;
       }
 
-      body.is-loading {
-        overflow: hidden;
-      }
-
       .sr-only {
         position: absolute;
         width: 1px;
@@ -79,111 +88,7 @@
       }
 
       /* -----------------------------------------
-         Animated Split-Curtain Preloader
-         ----------------------------------------- */
-      .preloader {
-        position: fixed;
-        inset: 0;
-        z-index: 100;
-        pointer-events: all;
-      }
-
-      .preloader.is-done {
-        pointer-events: none;
-      }
-
-      .curtain {
-        position: absolute;
-        left: 0;
-        right: 0;
-        height: 50.5%;
-        background-color: #161f24;
-        background-image: radial-gradient(
-          circle at 50% 50%,
-          rgba(65, 91, 112, 0.08) 0%,
-          rgba(22, 31, 36, 0.96) 72%
-        );
-        transition: transform 0.95s cubic-bezier(0.77, 0, 0.175, 1);
-        will-change: transform;
-      }
-
-      .curtain--top {
-        top: 0;
-        border-bottom: 1px solid rgba(229, 211, 180, 0.14);
-      }
-
-      .curtain--bottom {
-        bottom: 0;
-        border-top: 1px solid rgba(229, 211, 180, 0.14);
-      }
-
-      .preloader.is-opening .curtain--top {
-        transform: translate3d(0, -102%, 0);
-      }
-
-      .preloader.is-opening .curtain--bottom {
-        transform: translate3d(0, 102%, 0);
-      }
-
-      .preloader__center {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 14px;
-        z-index: 2;
-        transition:
-          opacity 0.42s ease,
-          transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-      }
-
-      .preloader.is-opening .preloader__center {
-        opacity: 0;
-        transform: scale(0.96);
-      }
-
-      .preloader__monogram {
-        font-family: var(--font-display);
-        font-size: 15px;
-        font-weight: 600;
-        letter-spacing: 0.38em;
-        text-indent: 0.38em;
-        color: var(--aged-parchment);
-        text-transform: uppercase;
-      }
-
-      .preloader__track {
-        width: min(240px, 58vw);
-        height: 1px;
-        background: var(--aged-parchment-12);
-        overflow: hidden;
-        position: relative;
-      }
-
-      .preloader__bar {
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(
-          90deg,
-          var(--vintage-ochre),
-          var(--aged-parchment)
-        );
-        transform-origin: left center;
-        transform: scaleX(0);
-        transition: transform 0.12s linear;
-      }
-
-      .preloader__percent {
-        font-size: 11px;
-        letter-spacing: 0.22em;
-        color: var(--aged-parchment-70);
-        font-variant-numeric: tabular-nums;
-      }
-
-      /* -----------------------------------------
-         Sticky Top Header (appears after Hero)
+         Sticky Top Header (fades in after Hero)
          ----------------------------------------- */
       .top-bar {
         position: fixed;
@@ -217,7 +122,7 @@
       }
 
       /* -----------------------------------------
-         Hero Wordmark + Dust Smear Canvas
+         Hero Wordmark + Sand Smear Canvas
          ----------------------------------------- */
       .dust-canvas {
         position: fixed;
@@ -227,7 +132,6 @@
         z-index: 35;
         pointer-events: none;
         opacity: 0;
-        transition: opacity 0.7s ease;
         filter: drop-shadow(0 2px 24px rgba(0, 0, 0, 0.28));
       }
 
@@ -250,14 +154,12 @@
 
       .brand-wordmark.is-revealed {
         opacity: 1;
-        transition: opacity 0.7s ease;
       }
 
       /* Hidden visually when canvas particle system takes over, kept for SEO & a11y */
       .brand-wordmark.is-canvas-active {
         opacity: 0 !important;
         pointer-events: none;
-        transition: none;
       }
 
       .brand-wordmark a {
@@ -274,7 +176,7 @@
       }
 
       /* -----------------------------------------
-         Hero & Below-the-Fold Canvas
+         Hero & Paper-Collage Video Preloader
          ----------------------------------------- */
       .hero {
         position: relative;
@@ -286,14 +188,18 @@
         padding: 36px 24px 44px;
       }
 
-      /* Paper-collage transparent video overlay on top of Hero */
       .hero-overlay {
         position: absolute;
         inset: 0;
         z-index: 42;
         pointer-events: none;
         overflow: hidden;
+        background: url("/assets/hero-poster.webp") center / cover no-repeat;
         transition: opacity 0.45s ease;
+      }
+
+      .hero-overlay.is-playing {
+        background-image: none;
       }
 
       .hero-overlay.is-hidden {
@@ -327,11 +233,11 @@
         opacity: 0;
         transform: translateY(12px);
         transition:
-          opacity 0.75s ease 0.25s,
-          transform 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+          opacity 0.65s ease,
+          transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
       }
 
-      body.is-ready .hero__meta {
+      body.is-unlocked .hero__meta {
         opacity: 1;
         transform: translateY(0);
       }
@@ -370,6 +276,9 @@
         }
       }
 
+      /* -----------------------------------------
+         Below-the-Fold Section
+         ----------------------------------------- */
       .canvas-section {
         position: relative;
         z-index: 38;
@@ -432,10 +341,6 @@
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .curtain,
-        .preloader__center,
-        .brand-wordmark,
-        .dust-canvas,
         .hero-overlay,
         .hero__meta,
         .hero__scroll-line {
@@ -445,28 +350,21 @@
       }
     </style>
   </head>
-  <body class="is-loading">
-    <!-- Split-Curtain Preloader -->
-    <div class="preloader" id="preloader" aria-hidden="true">
-      <div class="curtain curtain--top"></div>
-      <div class="curtain curtain--bottom"></div>
-      <div class="preloader__center">
-        <div class="preloader__monogram">SUPERIOR•MOR</div>
-        <div class="preloader__track">
-          <div class="preloader__bar" id="preloaderBar"></div>
-        </div>
-        <div class="preloader__percent" id="preloaderPercent">00%</div>
-      </div>
-    </div>
-
-    <!-- Sticky Header (fades in after hero disperses) -->
+  <body class="is-locked">
+    <!-- Sticky Header (fades in after Hero scrolls out) -->
     <header class="top-bar" id="topBar" aria-hidden="true">
       <a class="top-bar__brand" href="#top" aria-label="SUPERIOR•MOR — в начало">
-        <img class="top-bar__logo" src="/assets/wordmark.svg" width="4096" height="632" alt="SUPERIOR•MOR" />
+        <img
+          class="top-bar__logo"
+          src="/assets/wordmark.svg"
+          width="4096"
+          height="632"
+          alt="SUPERIOR•MOR"
+        />
       </a>
     </header>
 
-    <!-- Particle Dust Canvas -->
+    <!-- Sand Smear Canvas -->
     <canvas class="dust-canvas" id="dustCanvas" aria-hidden="true"></canvas>
 
     <!-- Hero DOM Wordmark (vector SVG source, SEO & accessibility) -->
@@ -531,6 +429,7 @@
 
     <script>
       (() => {
+        const htmlEl = document.documentElement;
         const heroEl = document.getElementById("hero");
         const heroOverlay = document.getElementById("heroOverlay");
         const heroVideo = document.getElementById("heroVideo");
@@ -540,9 +439,6 @@
         const topBar = document.getElementById("topBar");
         const heroMeta = document.getElementById("heroMeta");
         const dustCanvas = document.getElementById("dustCanvas");
-        const preloader = document.getElementById("preloader");
-        const preloaderBar = document.getElementById("preloaderBar");
-        const preloaderPercent = document.getElementById("preloaderPercent");
 
         const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const ctx = reducedMotion ? null : dustCanvas.getContext("2d", { alpha: true });
@@ -563,19 +459,17 @@
         let wordBoxLeftPx = 0;
         let wordBoxTopPx = 0;
 
-        // SoA TypedArrays for particles
+        // SoA TypedArrays for sand particles on sandpaper
         let count = 0;
         let baseX = new Float32Array(0);
         let baseY = new Float32Array(0);
         let baseA = new Uint8Array(0);
-        let pWeight = new Float32Array(0);
+        let pGrip = new Float32Array(0);
         let pBreak = new Float32Array(0);
-        let pSpeedY = new Float32Array(0);
-        let pLagMax = new Float32Array(0);
+        let pMaxSlip = new Float32Array(0);
         let pDriftAmp = new Float32Array(0);
-        let pDriftPhase = new Float32Array(0);
         let pFadeRate = new Float32Array(0);
-        let pAirSize = new Uint8Array(0);
+        let pGrainSize = new Uint8Array(0);
         let sampleStep = 2;
 
         // Frame ImageData buffer + dirty-band tracking
@@ -586,7 +480,8 @@
         let prevDirtyBottom = -1;
         let wasExactRest = false;
 
-        // Irreversible scroll dispersion state + background camera offset
+        // Scroll lock & monotonic dispersion state
+        let isScrollLocked = true;
         let currentScrollY = 0;
         let peakScrollY = 0;
         let smoothPeakScrollY = 0;
@@ -598,10 +493,29 @@
           return v < min ? min : v > max ? max : v;
         }
 
-        // Deterministic hash & 2D smooth value noise for natural fragmented weight clusters
-        function hash2(ix, iy) {
-          let n = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453123;
+        function hash1(ix) {
+          const n = Math.sin(ix * 127.1 + 31.7) * 43758.5453123;
           return n - Math.floor(n);
+        }
+
+        function hash2(ix, iy) {
+          const n = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453123;
+          return n - Math.floor(n);
+        }
+
+        function valueNoise1D(x) {
+          const ix = Math.floor(x);
+          const fx = x - ix;
+          const u = fx * fx * (3 - 2 * fx);
+          return hash1(ix) + (hash1(ix + 1) - hash1(ix)) * u;
+        }
+
+        function fbm1D(x) {
+          return (
+            valueNoise1D(x) * 0.58 +
+            valueNoise1D(x * 2.3 + 17.1) * 0.28 +
+            valueNoise1D(x * 5.1 + 41.7) * 0.14
+          );
         }
 
         function valueNoise2D(x, y) {
@@ -628,7 +542,31 @@
           );
         }
 
-        function fitWordmark() {
+        function blockScrollEvent(e) {
+          if (!isScrollLocked) return;
+          e.preventDefault();
+        }
+
+        function blockScrollKeys(e) {
+          if (!isScrollLocked) return;
+          const keys = ["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Space", " "];
+          if (keys.includes(e.key) || e.code === "Space") {
+            e.preventDefault();
+          }
+        }
+
+        function unlockScroll() {
+          if (!isScrollLocked) return;
+          isScrollLocked = false;
+          htmlEl.classList.remove("is-locked");
+          document.body.classList.remove("is-locked");
+          document.body.classList.add("is-unlocked");
+          window.removeEventListener("wheel", blockScrollEvent);
+          window.removeEventListener("touchmove", blockScrollEvent);
+          window.removeEventListener("keydown", blockScrollKeys);
+        }
+
+        function fitHeroRange() {
           heroScrollRange = Math.max(360, heroEl.offsetHeight || window.innerHeight);
         }
 
@@ -653,7 +591,6 @@
           prevDirtyBottom = -1;
           wasExactRest = false;
 
-          // Measure exact DOM coordinates of vector wordmark at rest (scrollY = 0)
           const wordRect = wordmarkImg.getBoundingClientRect();
           const padCss = 8;
           const offW = Math.max(16, Math.ceil((wordRect.width + padCss * 2) * dpr));
@@ -669,7 +606,6 @@
           offCtx.scale(dpr, dpr);
           offCtx.drawImage(wordmarkImg, padCss, padCss, wordRect.width, wordRect.height);
 
-          // Extract pixel data & pick adaptive sampling step (lighter on mobile)
           let srcData;
           try {
             srcData = offCtx.getImageData(0, 0, offW, offH).data;
@@ -698,14 +634,12 @@
           baseX = new Float32Array(count);
           baseY = new Float32Array(count);
           baseA = new Uint8Array(count);
-          pWeight = new Float32Array(count);
+          pGrip = new Float32Array(count);
           pBreak = new Float32Array(count);
-          pSpeedY = new Float32Array(count);
-          pLagMax = new Float32Array(count);
+          pMaxSlip = new Float32Array(count);
           pDriftAmp = new Float32Array(count);
-          pDriftPhase = new Float32Array(count);
           pFadeRate = new Float32Array(count);
-          pAirSize = new Uint8Array(count);
+          pGrainSize = new Uint8Array(count);
 
           const invW = 1 / Math.max(1, offW);
           const invH = 1 / Math.max(1, offH);
@@ -723,38 +657,31 @@
               const r2 = hash2(x * 1.37 + 19.2, y * 0.53 + 2.8);
               const r3 = hash2(x * 0.41 + 31.7, y * 1.19 + 13.6);
 
-              // Clustered 2D noise + organic grain jitter -> ~30% heavy catching dust, ~70% light dust
-              const cluster = fbm2D(nx * 9.5 + 1.4, ny * 2.8 + 4.2);
-              const score = clamp(cluster * 0.78 + r1 * 0.22, 0, 1);
-              const isHeavy = score > 0.57;
+              // Coherent vertical sand-streak ridges (grouped by X columns + soft 2D variation)
+              const ridge = fbm1D(nx * 54.0 + 3.2);
+              const patch = fbm2D(nx * 14.0 + 1.1, ny * 4.5 + 2.7);
+              const grip = clamp(ridge * 0.62 + patch * 0.24 + r1 * 0.14, 0, 1);
 
               baseX[idx] = wordBoxLeftPx + x;
               baseY[idx] = wordBoxTopPx + y;
               baseA[idx] = a;
+              pGrip[idx] = grip;
 
-              if (isHeavy) {
-                const hw = 0.68 + r2 * 0.32;
-                pWeight[idx] = hw;
-                pBreak[idx] = 0.015 + r3 * 0.08;
-                pSpeedY[idx] = 0;
-                // Gradually lags slightly before catching onto the scrolling background (stays strictly in Hero)
-                pLagMax[idx] = (0.04 + (1 - hw) * 0.16 + r2 * 0.05) * ch;
-                pDriftAmp[idx] = (r1 - 0.5) * 8 * dpr;
-                pDriftPhase[idx] = r2 * Math.PI * 2;
-                pFadeRate[idx] = 0.48 + r3 * 0.4;
+              if (grip > 0.54) {
+                // High-grip grains (~28%): gripped right away by sandpaper, move 1:1 with paper (tiny micro-smear)
+                pBreak[idx] = 0.002 + (1 - grip) * 0.08;
+                pMaxSlip[idx] = (0.003 + (1 - grip) * 0.032) * ch;
+                pDriftAmp[idx] = (r1 - 0.5) * 1.6 * dpr;
+                pFadeRate[idx] = 0.28 + r3 * 0.28;
               } else {
-                const lw = score * 0.85; // 0..0.5
-                pWeight[idx] = lw;
-                pBreak[idx] = 0.002 + lw * 0.16 + r3 * 0.04;
-                // Light dust shoots upward ahead of the scrolling background
-                pSpeedY[idx] = 0.42 + (1 - lw) * 0.95 + r2 * 0.48;
-                pLagMax[idx] = 0;
-                pDriftAmp[idx] = (r1 - 0.5) * 42 * dpr * (0.4 + (1 - lw) * 0.6);
-                pDriftPhase[idx] = r2 * Math.PI * 2;
-                pFadeRate[idx] = 0.78 + r3 * 0.72;
+                // Loose sand (~65%): slips slightly behind as paper pulls up, leaving connected vertical streaks, then catches onto grit
+                pBreak[idx] = 0.004 + grip * 0.12 + r3 * 0.03;
+                pMaxSlip[idx] = (0.045 + (1 - grip) * 0.21 + r2 * 0.05) * ch;
+                pDriftAmp[idx] = (r1 - 0.5) * 5.0 * dpr;
+                pFadeRate[idx] = 0.46 + r3 * 0.36;
               }
 
-              pAirSize[idx] = dpr >= 1.5 ? (r3 < 0.65 ? 2 : 1) : (r3 < 0.28 ? 2 : 1);
+              pGrainSize[idx] = dpr >= 1.5 ? (r3 < 0.7 ? 2 : 1) : (r3 < 0.35 ? 2 : 1);
               idx++;
             }
           }
@@ -762,15 +689,16 @@
           count = idx;
           particlesReady = true;
           wordmark.classList.add("is-canvas-active");
+          dustCanvas.classList.add("is-revealed");
           renderScene(smoothPeakScrollY, currentScrollY, true);
         }
 
         function renderParticles(peakPx, camScrollPx) {
           if (!particlesReady || !ctx) return;
 
-          const p = clamp(peakPx / heroScrollRange, 0, 1);
+          const p = clamp(peakPx / (heroScrollRange * 0.85), 0, 1);
 
-          // At pristine rest (never scrolled yet), draw crisp 1:1 offscreen vector raster
+          // At pristine rest before any scroll, draw crisp 1:1 offscreen vector raster
           if (p <= 0.0005 && camScrollPx <= 0.5) {
             if (!wasExactRest) {
               if (prevDirtyBottom >= prevDirtyTop && buf32) {
@@ -800,7 +728,6 @@
           const heroBottomPx = Math.max(0, Math.round((heroScrollRange - camScrollPx) * dpr));
           const maxCanvasY = Math.min(ch, heroBottomPx);
 
-          // If Hero is completely scrolled off-screen above viewport, clear any residual band and stop
           if (maxCanvasY <= 0) {
             if (prevDirtyBottom >= prevDirtyTop) {
               const safeTop = clamp(prevDirtyTop, 0, ch - 1);
@@ -812,7 +739,7 @@
             return;
           }
 
-          const beltDistance = heroScrollRange * dpr * 0.72;
+          const maxStreakPx = Math.round(36 * dpr);
           const restBlock = sampleStep;
 
           let minY = ch;
@@ -822,51 +749,46 @@
             const brk = pBreak[i];
             let worldX = baseX[i];
             let worldY = baseY[i];
+            let slip = 0;
             let alpha = baseA[i];
-            let sz = restBlock;
+            const sz = p < 0.02 ? restBlock : pGrainSize[i];
 
             if (p > brk) {
               const t = (p - brk) / (1 - brk);
-              const w = pWeight[i];
+              // Smoothly slips behind as sandpaper is pulled upward, then catches onto grit (never overtakes paper)
+              const dragT = clamp(t / 0.58, 0, 1);
+              const smoothDrag = 1 - Math.pow(1 - dragT, 2.1);
+              slip = pMaxSlip[i] * smoothDrag;
+              worldY += slip;
+              worldX += pDriftAmp[i] * smoothDrag;
 
-              if (w >= 0.68) {
-                // Heavy ~32%: lags briefly, then catches onto moving background and scrolls away with it
-                const catchT = clamp(t / 0.36, 0, 1);
-                const smoothLag = catchT * catchT * (3 - 2 * catchT);
-                worldY += pLagMax[i] * smoothLag;
-                worldX += pDriftAmp[i] * smoothLag;
-                const fade = 0.32 + 0.68 * clamp(1 - t * pFadeRate[i] * 0.85, 0, 1);
-                alpha = Math.round(alpha * fade);
-                if (t > 0.08) sz = pAirSize[i];
-              } else {
-                // Light ~68%: breaks loose immediately and flies upward ahead of background
-                const lift = Math.pow(t, 1.08);
-                worldY -= lift * pSpeedY[i] * beltDistance;
-                worldX +=
-                  pDriftAmp[i] * lift +
-                  Math.sin(t * 5.2 + pDriftPhase[i]) * (4.5 * dpr * t);
-                const fade = 0.14 + 0.86 * Math.pow(clamp(1 - t * pFadeRate[i] * 0.9, 0, 1), 1.35);
-                alpha = Math.round(alpha * fade);
-                sz = t < 0.03 ? restBlock : pAirSize[i];
-              }
+              // Gently thins out where sand spread across grit, keeping coherent smeared silhouette forever
+              const fade = 0.42 + 0.58 * clamp(1 - t * pFadeRate[i], 0, 1);
+              alpha = Math.round(alpha * fade);
             }
 
             if (alpha <= 2) continue;
 
-            // Convert world coordinates to screen (1:1 locked to scrolling background)
-            const px = worldX;
-            const py = worldY - camShiftPx;
-            const ix = px | 0;
-            const iy = py | 0;
+            // Convert paper-space coordinates to screen-space (1:1 locked to paper background)
+            const ix = worldX | 0;
+            const iy = (worldY - camShiftPx) | 0;
+            if (ix < 0 || ix + sz > cw) continue;
 
-            if (ix < 0 || ix + sz > cw || iy + sz <= 0 || iy >= maxCanvasY) continue;
+            // Draw coherent vertical sand streak trailing upward behind dragged grain
+            const streakLen = slip > 1.5 * dpr ? clamp(Math.round(slip * 0.55), 1, maxStreakPx) : 0;
+            const topY = iy - streakLen;
+            const botY = iy + sz;
+            if (botY <= 0 || topY >= maxCanvasY) continue;
 
-            const y0 = iy < 0 ? 0 : iy;
-            const y1 = iy + sz > maxCanvasY ? maxCanvasY : iy + sz;
+            const y0 = topY < 0 ? 0 : topY;
+            const y1 = botY > maxCanvasY ? maxCanvasY : botY;
             if (y0 < minY) minY = y0;
             if (y1 - 1 > maxY) maxY = y1 - 1;
 
-            for (let sy = y0; sy < y1; sy++) {
+            // Head grain
+            const headY0 = iy < 0 ? 0 : iy;
+            const headY1 = botY > maxCanvasY ? maxCanvasY : botY;
+            for (let sy = headY0; sy < headY1; sy++) {
               let off = (sy * cw + ix) * 4;
               for (let sx = 0; sx < sz; sx++) {
                 const oldA = buf8[off + 3];
@@ -876,10 +798,34 @@
                   buf8[off + 2] = COLOR_B;
                   buf8[off + 3] = alpha;
                 } else if (oldA < 255) {
-                  const nextA = oldA + ((alpha * 175) >> 8);
+                  const nextA = oldA + ((alpha * 165) >> 8);
                   buf8[off + 3] = nextA > 255 ? 255 : nextA;
                 }
                 off += 4;
+              }
+            }
+
+            // Connected smear tail upward toward original stroke
+            if (streakLen > 0) {
+              const tailEnd = iy > maxCanvasY ? maxCanvasY : iy;
+              for (let sy = y0; sy < tailEnd; sy++) {
+                const dist = iy - sy; // 1 .. streakLen
+                const tailAlpha = Math.round(alpha * 0.55 * (1 - dist / (streakLen + 1)));
+                if (tailAlpha <= 3) continue;
+                let off = (sy * cw + ix) * 4;
+                for (let sx = 0; sx < sz; sx++) {
+                  const oldA = buf8[off + 3];
+                  if (oldA === 0) {
+                    buf8[off] = COLOR_R;
+                    buf8[off + 1] = COLOR_G;
+                    buf8[off + 2] = COLOR_B;
+                    buf8[off + 3] = tailAlpha;
+                  } else if (oldA < 255) {
+                    const nextA = oldA + ((tailAlpha * 140) >> 8);
+                    buf8[off + 3] = nextA > 255 ? 255 : nextA;
+                  }
+                  off += 4;
+                }
               }
             }
           }
@@ -908,13 +854,12 @@
         function updateUI(camScrollPx) {
           const camP = clamp(camScrollPx / heroScrollRange, 0, 1);
 
-          // Sticky header fades in cleanly once hero scrolls out of view
           const barAlpha = clamp((camP - 0.78) / 0.22, 0, 1);
           topBar.style.opacity = barAlpha.toFixed(3);
           topBar.style.pointerEvents = barAlpha > 0.5 ? "auto" : "none";
           topBar.setAttribute("aria-hidden", barAlpha < 0.5 ? "true" : "false");
 
-          if (document.body.classList.contains("is-ready")) {
+          if (!isScrollLocked) {
             const metaAlpha = clamp(1 - camP * 4.2, 0, 1);
             heroMeta.style.opacity = metaAlpha.toFixed(3);
           }
@@ -930,18 +875,24 @@
 
         function tickAnimation() {
           const diff = peakScrollY - smoothPeakScrollY;
-          if (Math.abs(diff) < 0.25) {
+          if (diff <= 0.25) {
             smoothPeakScrollY = peakScrollY;
             renderScene(smoothPeakScrollY, currentScrollY, false);
             rafId = null;
             return;
           }
-          smoothPeakScrollY += diff * 0.14;
+          // Monotonically catches up with peak scroll without ever rebounding
+          smoothPeakScrollY = Math.min(peakScrollY, smoothPeakScrollY + diff * 0.24);
           renderScene(smoothPeakScrollY, currentScrollY, false);
           rafId = window.requestAnimationFrame(tickAnimation);
         }
 
         function onScroll() {
+          if (isScrollLocked) {
+            if ((window.scrollY || 0) !== 0) window.scrollTo(0, 0);
+            return;
+          }
+
           currentScrollY = window.scrollY || window.pageYOffset || 0;
           if (currentScrollY > peakScrollY) {
             peakScrollY = currentScrollY;
@@ -960,7 +911,7 @@
         function handleResize() {
           window.clearTimeout(resizeTimer);
           resizeTimer = window.setTimeout(() => {
-            fitWordmark();
+            fitHeroRange();
             currentScrollY = window.scrollY || window.pageYOffset || 0;
             if (currentScrollY > peakScrollY) peakScrollY = currentScrollY;
             smoothPeakScrollY = peakScrollY;
@@ -974,10 +925,11 @@
         }
 
         function setupHeroVideo() {
-          if (reducedMotion || (window.scrollY || 0) > heroScrollRange * 0.65) {
+          if (reducedMotion) {
             heroOverlay.classList.add("is-hidden");
             heroOverlay.style.display = "none";
-            return Promise.resolve();
+            unlockScroll();
+            return;
           }
 
           const ua = navigator.userAgent;
@@ -993,13 +945,17 @@
           let glCtx = null;
           let glTex = null;
           let glScaleLoc = null;
+          let finished = false;
 
-          function hideOverlay() {
+          function finishOverlay() {
+            if (finished) return;
+            finished = true;
             if (videoRaf !== null) {
               cancelAnimationFrame(videoRaf);
               videoRaf = null;
             }
             heroOverlay.classList.add("is-hidden");
+            unlockScroll();
             window.setTimeout(() => {
               heroOverlay.style.display = "none";
               heroVideo.pause();
@@ -1137,67 +1093,38 @@
 
           heroVideo.muted = true;
           heroVideo.playsInline = true;
-          heroVideo.addEventListener("ended", hideOverlay, { once: true });
-          heroVideo.addEventListener("error", hideOverlay, { once: true });
+          heroVideo.autoplay = true;
 
-          window.__startHeroVideo = () => {
-            if (useGL) {
-              resizeGLCanvas();
-              drawGLFrame();
-            }
-            const playPromise = heroVideo.play();
-            if (playPromise && typeof playPromise.then === "function") {
-              playPromise
-                .then(() => {
-                  if (useGL && videoRaf === null) {
-                    videoRaf = requestAnimationFrame(pumpGL);
-                  }
-                })
-                .catch(hideOverlay);
-            } else if (useGL && videoRaf === null) {
-              videoRaf = requestAnimationFrame(pumpGL);
-            }
-          };
+          heroVideo.addEventListener(
+            "playing",
+            () => {
+              if (useGL) {
+                drawGLFrame();
+                if (videoRaf === null) videoRaf = requestAnimationFrame(pumpGL);
+              }
+              requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                  heroOverlay.classList.add("is-playing");
+                });
+              });
+            },
+            { once: true }
+          );
 
-          return new Promise((resolve) => {
-            if (heroVideo.readyState >= 2) {
-              if (useGL) drawGLFrame();
-              resolve();
-              return;
-            }
-            const done = () => {
-              if (useGL) drawGLFrame();
-              resolve();
-            };
-            heroVideo.addEventListener("loadeddata", done, { once: true });
-            heroVideo.addEventListener("canplay", done, { once: true });
-            window.setTimeout(resolve, 1600);
-          });
-        }
+          heroVideo.addEventListener("ended", finishOverlay, { once: true });
+          heroVideo.addEventListener("error", finishOverlay, { once: true });
 
-        function finishPreloader() {
-          preloaderBar.style.transform = "scaleX(1)";
-          preloaderPercent.textContent = "100%";
-
-          if (reducedMotion || !particlesReady) {
-            wordmark.classList.add("is-revealed");
-          }
-          if (!reducedMotion && particlesReady) {
-            dustCanvas.classList.add("is-revealed");
-          }
-          if (!reducedMotion && window.__startHeroVideo) {
-            window.__startHeroVideo();
-          }
-
-          preloader.classList.add("is-opening");
-          document.body.classList.remove("is-loading");
-          document.body.classList.add("is-ready");
-          updateUI(currentScrollY);
-
+          // Safety fallback in case stream stalls indefinitely on broken connection
           window.setTimeout(() => {
-            preloader.classList.add("is-done");
-            preloader.style.display = "none";
-          }, reducedMotion ? 0 : 980);
+            if (!finished && (heroVideo.paused || heroVideo.readyState < 2)) {
+              finishOverlay();
+            }
+          }, 14000);
+
+          const playPromise = heroVideo.play();
+          if (playPromise && typeof playPromise.then === "function") {
+            playPromise.catch(finishOverlay);
+          }
         }
 
         function waitForWordmarkImg() {
@@ -1214,60 +1141,40 @@
         }
 
         function init() {
-          fitWordmark();
-          currentScrollY = window.scrollY || window.pageYOffset || 0;
-          peakScrollY = currentScrollY;
-          smoothPeakScrollY = currentScrollY;
+          window.scrollTo(0, 0);
+          fitHeroRange();
+          currentScrollY = 0;
+          peakScrollY = 0;
+          smoothPeakScrollY = 0;
 
           if (reducedMotion) {
+            wordmark.classList.add("is-revealed");
             setupHeroVideo();
-            finishPreloader();
             return;
           }
 
-          let progress = 0;
-          let assetsReady = false;
-          let built = false;
-          const minDuration = 920;
-          const startTime = performance.now();
+          window.addEventListener("wheel", blockScrollEvent, { passive: false });
+          window.addEventListener("touchmove", blockScrollEvent, { passive: false });
+          window.addEventListener("keydown", blockScrollKeys, { passive: false });
 
-          const fontsAndSvgPromise = Promise.all([
-            Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1600))]),
-            Promise.race([waitForWordmarkImg(), new Promise((r) => setTimeout(r, 1600))]),
-          ]).then(() => {
-            fitWordmark();
+          waitForWordmarkImg().then(() => {
+            fitHeroRange();
             buildParticleField();
-            built = true;
-          });
-
-          const videoPromise = setupHeroVideo();
-
-          Promise.all([fontsAndSvgPromise, videoPromise]).then(() => {
-            assetsReady = true;
-          });
-
-          function preloaderTick(now) {
-            const elapsed = now - startTime;
-            const timeRatio = clamp(elapsed / minDuration, 0, 1);
-            const target = assetsReady ? timeRatio * 100 : Math.min(88, timeRatio * 88);
-            progress += (target - progress) * 0.18;
-
-            const pct = Math.min(100, Math.round(progress));
-            preloaderBar.style.transform = `scaleX(${(pct / 100).toFixed(3)})`;
-            preloaderPercent.textContent = String(pct).padStart(2, "0") + "%";
-
-            if (assetsReady && built && elapsed >= minDuration && pct >= 98) {
-              finishPreloader();
-            } else {
-              requestAnimationFrame(preloaderTick);
+            if (!particlesReady) {
+              wordmark.classList.add("is-revealed");
             }
-          }
+          });
 
-          requestAnimationFrame(preloaderTick);
+          setupHeroVideo();
         }
 
         window.addEventListener("scroll", onScroll, { passive: true });
         window.addEventListener("resize", handleResize, { passive: true });
+        window.addEventListener("pageshow", (e) => {
+          if (e.persisted) {
+            window.scrollTo(0, 0);
+          }
+        });
 
         if (document.readyState === "loading") {
           document.addEventListener("DOMContentLoaded", init);
