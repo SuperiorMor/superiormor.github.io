@@ -3,23 +3,54 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Superior.Mor</title>
+    <title>SUPERIOR.MOR</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400&family=Inter:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
     <style>
       :root {
         color-scheme: dark;
+
+        /* Brand Palette */
+        --deep-ink: #1b252a;
+        --deep-ink-veil: rgba(27, 37, 42, 0.84);
+        --aged-parchment: #e5d3b4;
+        --aged-parchment-70: rgba(229, 211, 180, 0.7);
+        --aged-parchment-25: rgba(229, 211, 180, 0.25);
+        --aged-parchment-12: rgba(229, 211, 180, 0.12);
+        --dusty-lavender: #9c7c8e;
+        --antique-rose: #a65965;
+        --muted-blush: #c4959e;
+        --vintage-ochre: #c8934a;
+        --burnt-terracotta: #9c3e34;
+        --olive-moss: #565c3e;
+        --dusty-slate: #415b70;
+        --warm-mahogany: #523121;
+
+        --font-display: "Cormorant Garamond", "Didot", "Times New Roman", Georgia, serif;
+        --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+        --header-h: 64px;
       }
+
       * {
         box-sizing: border-box;
         margin: 0;
         padding: 0;
       }
+
+      html {
+        background-color: var(--deep-ink);
+        scroll-behavior: smooth;
+      }
+
       body {
         min-height: 100dvh;
-        display: grid;
-        place-items: center;
-        padding: 24px;
-        background-color: #1e262a;
+        background-color: var(--deep-ink);
         background-image: url("/assets/bg-texture.webp");
         background-image: image-set(
           url("/assets/bg-texture.avif") type("image/avif"),
@@ -27,43 +58,517 @@
         );
         background-repeat: repeat;
         background-size: 1152px 1152px;
-        color: #f4f4f5;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+        color: var(--aged-parchment);
+        font-family: var(--font-sans);
+        overflow-x: hidden;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
       }
-      main {
-        max-width: 480px;
-        text-align: center;
+
+      body.is-loading {
+        overflow: hidden;
       }
-      .badge {
-        display: inline-block;
-        padding: 6px 12px;
-        margin-bottom: 20px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.05);
-        color: #cbd5e1;
-        font-size: 12px;
-        letter-spacing: 0.08em;
+
+      /* -----------------------------------------
+         Animated Split-Curtain Preloader
+         ----------------------------------------- */
+      .preloader {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        pointer-events: all;
+      }
+
+      .preloader.is-done {
+        pointer-events: none;
+      }
+
+      .curtain {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 50.5%;
+        background-color: #161f24;
+        background-image: radial-gradient(
+          circle at 50% 50%,
+          rgba(65, 91, 112, 0.08) 0%,
+          rgba(22, 31, 36, 0.96) 72%
+        );
+        transition: transform 0.95s cubic-bezier(0.77, 0, 0.175, 1);
+        will-change: transform;
+      }
+
+      .curtain--top {
+        top: 0;
+        border-bottom: 1px solid rgba(229, 211, 180, 0.14);
+      }
+
+      .curtain--bottom {
+        bottom: 0;
+        border-top: 1px solid rgba(229, 211, 180, 0.14);
+      }
+
+      .preloader.is-opening .curtain--top {
+        transform: translate3d(0, -102%, 0);
+      }
+
+      .preloader.is-opening .curtain--bottom {
+        transform: translate3d(0, 102%, 0);
+      }
+
+      .preloader__center {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        z-index: 2;
+        transition:
+          opacity 0.42s ease,
+          transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .preloader.is-opening .preloader__center {
+        opacity: 0;
+        transform: scale(0.96);
+      }
+
+      .preloader__monogram {
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.38em;
+        text-indent: 0.38em;
+        color: var(--aged-parchment);
         text-transform: uppercase;
       }
-      h1 {
-        font-size: clamp(2rem, 5vw, 2.75rem);
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        margin-bottom: 12px;
+
+      .preloader__track {
+        width: min(240px, 58vw);
+        height: 1px;
+        background: var(--aged-parchment-12);
+        overflow: hidden;
+        position: relative;
       }
-      p {
-        color: #a1a1aa;
-        font-size: 1rem;
-        line-height: 1.6;
+
+      .preloader__bar {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          90deg,
+          var(--vintage-ochre),
+          var(--aged-parchment)
+        );
+        transform-origin: left center;
+        transform: scaleX(0);
+        transition: transform 0.12s linear;
+      }
+
+      .preloader__percent {
+        font-size: 11px;
+        letter-spacing: 0.22em;
+        color: var(--aged-parchment-70);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* -----------------------------------------
+         Sticky Top Header Backdrop + Wordmark
+         ----------------------------------------- */
+      .top-bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: var(--header-h);
+        z-index: 30;
+        background: var(--deep-ink-veil);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--aged-parchment-12);
+        opacity: 0;
+        pointer-events: none;
+        will-change: opacity;
+      }
+
+      .brand-wordmark {
+        position: fixed;
+        top: 0;
+        left: 50%;
+        z-index: 40;
+        margin: 0;
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: clamp(38px, 11.4vw, 178px);
+        line-height: 0.92;
+        letter-spacing: -0.025em;
+        color: var(--aged-parchment);
+        text-transform: uppercase;
+        white-space: nowrap;
+        user-select: none;
+        transform-origin: center center;
+        transform: translate3d(-50%, calc(50dvh - 50%), 0) scale(1);
+        will-change: transform, opacity;
+        opacity: 0;
+        text-shadow: 0 2px 24px rgba(0, 0, 0, 0.28);
+      }
+
+      .brand-wordmark.is-revealed {
+        opacity: 1;
+        transition: opacity 0.7s ease;
+      }
+
+      .brand-wordmark__dot {
+        color: var(--vintage-ochre);
+      }
+
+      .brand-wordmark a {
+        color: inherit;
+        text-decoration: none;
+        display: inline-block;
+      }
+
+      /* -----------------------------------------
+         Hero & Below-the-Fold Canvas
+         ----------------------------------------- */
+      .hero {
+        position: relative;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
+        padding: 36px 24px 44px;
+      }
+
+      .hero__meta {
+        width: 100%;
+        max-width: 1200px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+        text-align: center;
+        opacity: 0;
+        transform: translateY(12px);
+        transition:
+          opacity 0.75s ease 0.25s,
+          transform 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+      }
+
+      body.is-ready .hero__meta {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .hero__scroll {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        color: var(--aged-parchment-70);
+        font-size: 11px;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+      }
+
+      .hero__scroll-line {
+        width: 1px;
+        height: 36px;
+        background: linear-gradient(
+          to bottom,
+          var(--vintage-ochre),
+          rgba(229, 211, 180, 0)
+        );
+        animation: scrollPulse 2s ease-in-out infinite;
+      }
+
+      @keyframes scrollPulse {
+        0%,
+        100% {
+          opacity: 0.35;
+          transform: scaleY(0.85);
+        }
+        50% {
+          opacity: 1;
+          transform: scaleY(1);
+        }
+      }
+
+      /* Quiet editorial showcase section so scroll-to-sticky works smoothly */
+      .canvas-section {
+        min-height: 120dvh;
+        padding: 120px clamp(20px, 5vw, 72px) 96px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+      }
+
+      .editorial-card {
+        width: 100%;
+        max-width: 820px;
+        padding: clamp(28px, 4vw, 48px);
+        border: 1px solid var(--aged-parchment-12);
+        background: rgba(27, 37, 42, 0.42);
+        backdrop-filter: blur(4px);
+        border-radius: 2px;
+      }
+
+      .editorial-card__kicker {
+        font-size: 11px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--vintage-ochre);
+        margin-bottom: 16px;
+      }
+
+      .editorial-card__title {
+        font-family: var(--font-display);
+        font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+        font-weight: 500;
+        line-height: 1.15;
+        color: var(--aged-parchment);
+        margin-bottom: 18px;
+      }
+
+      .editorial-card__text {
+        font-size: 0.95rem;
+        line-height: 1.7;
+        color: var(--aged-parchment-70);
+        max-width: 60ch;
+        margin-bottom: 28px;
+      }
+
+      .palette-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding-top: 22px;
+        border-top: 1px solid var(--aged-parchment-12);
+      }
+
+      .swatch {
+        width: 28px;
+        height: 28px;
+        border-radius: 2px;
+        border: 1px solid rgba(229, 211, 180, 0.16);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .curtain,
+        .preloader__center,
+        .brand-wordmark,
+        .hero__meta,
+        .hero__scroll-line {
+          transition: none !important;
+          animation: none !important;
+        }
       }
     </style>
   </head>
-  <body>
-    <main>
-      <div class="badge">superiormor.ru</div>
-      <h1>Superior.Mor</h1>
-      <p>Тестовая заглушка. Новый сайт скоро будет здесь.</p>
+  <body class="is-loading">
+    <!-- Split-Curtain Preloader -->
+    <div class="preloader" id="preloader" aria-hidden="true">
+      <div class="curtain curtain--top"></div>
+      <div class="curtain curtain--bottom"></div>
+      <div class="preloader__center">
+        <div class="preloader__monogram">SUPERIOR.MOR</div>
+        <div class="preloader__track">
+          <div class="preloader__bar" id="preloaderBar"></div>
+        </div>
+        <div class="preloader__percent" id="preloaderPercent">00%</div>
+      </div>
+    </div>
+
+    <!-- Sticky Header Backdrop -->
+    <header class="top-bar" id="topBar" aria-hidden="true"></header>
+
+    <!-- Full-Width Hero Wordmark -> Sticky Header Title -->
+    <h1 class="brand-wordmark" id="wordmark">
+      <a href="#top" aria-label="SUPERIOR.MOR — в начало">
+        SUPERIOR<span class="brand-wordmark__dot">.</span>MOR
+      </a>
+    </h1>
+
+    <main id="top">
+      <section class="hero">
+        <div class="hero__meta" id="heroMeta">
+          <div class="hero__scroll">
+            <span>Scroll</span>
+            <span class="hero__scroll-line" aria-hidden="true"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="canvas-section" aria-label="О проекте">
+        <article class="editorial-card">
+          <div class="editorial-card__kicker">superiormor.ru</div>
+          <h2 class="editorial-card__title">
+            Тёплая земляная палитра на фактуре тёмной бумаги
+          </h2>
+          <p class="editorial-card__text">
+            Базовая сцена готова: прелоудер, фирменное начертание в античном креме и
+            плавное прилипание заголовка к верхней панели при прокрутке.
+          </p>
+          <div class="palette-strip" aria-label="Цветовая палитра проекта">
+            <span class="swatch" style="background: #1b252a" title="Deep Ink #1B252A"></span>
+            <span class="swatch" style="background: #9c7c8e" title="Dusty Lavender #9C7C8E"></span>
+            <span class="swatch" style="background: #a65965" title="Antique Rose #A65965"></span>
+            <span class="swatch" style="background: #9c3e34" title="Burnt Terracotta #9C3E34"></span>
+            <span class="swatch" style="background: #c4959e" title="Muted Blush #C4959E"></span>
+            <span class="swatch" style="background: #c8934a" title="Vintage Ochre #C8934A"></span>
+            <span class="swatch" style="background: #565c3e" title="Olive Moss #565C3E"></span>
+            <span class="swatch" style="background: #415b70" title="Dusty Slate #415B70"></span>
+            <span class="swatch" style="background: #e5d3b4" title="Aged Parchment #E5D3B4"></span>
+            <span class="swatch" style="background: #523121" title="Warm Mahogany #523121"></span>
+          </div>
+        </article>
+      </section>
     </main>
+
+    <script>
+      (() => {
+        const wordmark = document.getElementById("wordmark");
+        const topBar = document.getElementById("topBar");
+        const heroMeta = document.getElementById("heroMeta");
+        const preloader = document.getElementById("preloader");
+        const preloaderBar = document.getElementById("preloaderBar");
+        const preloaderPercent = document.getElementById("preloaderPercent");
+
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const HEADER_HEIGHT = 64;
+        let heroFontSize = 120;
+        let dockedScale = 0.18;
+        let dockDistance = 420;
+        let ticking = false;
+
+        function fitWordmark() {
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+
+          // Measure at a reference font-size so SUPERIOR.MOR spans ~91% of viewport width
+          const refSize = 100;
+          wordmark.style.fontSize = refSize + "px";
+          const measuredWidth = wordmark.scrollWidth || 800;
+
+          const targetHeroWidth = Math.min(vw * 0.91, 1560);
+          heroFontSize = Math.max(32, (targetHeroWidth / measuredWidth) * refSize);
+          wordmark.style.fontSize = heroFontSize.toFixed(2) + "px";
+
+          const dockedFontSize = vw < 640 ? 17 : 21;
+          dockedScale = dockedFontSize / heroFontSize;
+          dockDistance = Math.max(260, vh * 0.56);
+
+          updateScrollTransform();
+        }
+
+        function clamp(v, min, max) {
+          return v < min ? min : v > max ? max : v;
+        }
+
+        function updateScrollTransform() {
+          ticking = false;
+          const vh = window.innerHeight;
+          const scrollY = window.scrollY || window.pageYOffset || 0;
+          const raw = clamp(scrollY / dockDistance, 0, 1);
+
+          // Gentle cubic-out feel for smooth deceleration into top bar
+          const p = 1 - Math.pow(1 - raw, 2.2);
+
+          const startY = vh * 0.5;
+          const endY = HEADER_HEIGHT * 0.5;
+          const currentY = startY + (endY - startY) * p;
+          const currentScale = 1 + (dockedScale - 1) * p;
+
+          wordmark.style.transform =
+            `translate3d(-50%, calc(${currentY.toFixed(2)}px - 50%), 0) scale(${currentScale.toFixed(5)})`;
+
+          // Fade in sticky header backdrop as wordmark nears top edge
+          const barAlpha = clamp((raw - 0.72) / 0.28, 0, 1);
+          topBar.style.opacity = barAlpha.toFixed(3);
+          topBar.style.pointerEvents = barAlpha > 0.5 ? "auto" : "none";
+
+          // Fade out bottom scroll prompt as soon as user starts scrolling
+          if (document.body.classList.contains("is-ready")) {
+            const metaAlpha = clamp(1 - raw * 3.5, 0, 1);
+            heroMeta.style.opacity = metaAlpha.toFixed(3);
+          }
+        }
+
+        function onScroll() {
+          if (!ticking) {
+            ticking = true;
+            window.requestAnimationFrame(updateScrollTransform);
+          }
+        }
+
+        function finishPreloader() {
+          preloaderBar.style.transform = "scaleX(1)";
+          preloaderPercent.textContent = "100%";
+
+          wordmark.classList.add("is-revealed");
+          preloader.classList.add("is-opening");
+          document.body.classList.remove("is-loading");
+          document.body.classList.add("is-ready");
+
+          window.setTimeout(() => {
+            preloader.classList.add("is-done");
+            preloader.style.display = "none";
+          }, reducedMotion ? 0 : 980);
+        }
+
+        function runPreloader() {
+          fitWordmark();
+
+          if (reducedMotion) {
+            finishPreloader();
+            return;
+          }
+
+          let progress = 0;
+          let fontsReady = false;
+          const minDuration = 950;
+          const startTime = performance.now();
+
+          Promise.race([
+            document.fonts.ready,
+            new Promise((r) => setTimeout(r, 1500)),
+          ]).then(() => {
+            fontsReady = true;
+            fitWordmark();
+          });
+
+          function tick(now) {
+            const elapsed = now - startTime;
+            const timeRatio = clamp(elapsed / minDuration, 0, 1);
+            const target = fontsReady ? timeRatio * 100 : Math.min(88, timeRatio * 88);
+            progress += (target - progress) * 0.18;
+
+            const pct = Math.min(100, Math.round(progress));
+            preloaderBar.style.transform = `scaleX(${(pct / 100).toFixed(3)})`;
+            preloaderPercent.textContent = String(pct).padStart(2, "0") + "%";
+
+            if (fontsReady && elapsed >= minDuration && pct >= 98) {
+              finishPreloader();
+            } else {
+              requestAnimationFrame(tick);
+            }
+          }
+
+          requestAnimationFrame(tick);
+        }
+
+        window.addEventListener("scroll", onScroll, { passive: true });
+        window.addEventListener("resize", fitWordmark, { passive: true });
+
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", runPreloader);
+        } else {
+          runPreloader();
+        }
+      })();
+    </script>
   </body>
 </html>
