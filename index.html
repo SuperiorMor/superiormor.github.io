@@ -319,6 +319,17 @@
         padding-bottom: 3.5%;
         filter: drop-shadow(0 24px 44px rgba(0, 0, 0, 0.56))
           drop-shadow(0 4px 12px rgba(0, 0, 0, 0.34));
+        transition:
+          max-height 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+          padding-bottom 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 0.55s ease;
+      }
+
+      .paper-scrap.is-collapsed {
+        max-height: 0 !important;
+        padding-bottom: 0 !important;
+        opacity: 0;
+        overflow: hidden;
       }
 
       .paper-scrap__sheet {
@@ -345,11 +356,78 @@
         pointer-events: none;
       }
 
+      .paper-scrap__burn {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .paper-scrap__sparks {
+        position: absolute;
+        left: -3%;
+        width: 106%;
+        top: -84px;
+        height: calc(100% + 104px);
+        display: block;
+        pointer-events: none;
+        z-index: 6;
+      }
+
+      .paper-scrap__ember {
+        position: absolute;
+        right: 0;
+        bottom: 4px;
+        width: clamp(68px, 12%, 145px);
+        height: clamp(54px, 38%, 115px);
+        z-index: 7;
+        background: transparent;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .paper-scrap__ember::before {
+        content: "";
+        position: absolute;
+        inset: -14px;
+        background: radial-gradient(
+          circle at 74% 62%,
+          rgba(255, 204, 108, 0.52) 0%,
+          rgba(218, 86, 32, 0.34) 24%,
+          rgba(156, 62, 52, 0.1) 52%,
+          transparent 74%
+        );
+        opacity: 0;
+        transition: opacity 0.28s ease;
+        pointer-events: none;
+      }
+
+      .paper-scrap__ember:hover::before,
+      .paper-scrap__ember:focus-visible::before {
+        opacity: 1;
+      }
+
+      .paper-scrap__ember:focus-visible {
+        outline: 1px dashed rgba(200, 147, 74, 0.65);
+        outline-offset: -4px;
+        border-radius: 8px;
+      }
+
       /* Full-Width-within-Gutters Rounded Unison Card */
       .unison-section {
         z-index: 38;
         margin-top: clamp(32px, 4vw, 60px);
         padding-bottom: clamp(64px, 8vh, 110px);
+        transition: margin-top 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .intro-section.is-burned + .unison-section {
+        margin-top: 0;
       }
 
       .unison-banner {
@@ -549,10 +627,11 @@
         </div>
       </section>
 
-      <section class="intro-section" aria-label="Письмо читателю">
-        <article class="paper-scrap">
+      <section class="intro-section" id="introSection" aria-label="Письмо читателю">
+        <article class="paper-scrap" id="paperScrap">
           <img
             class="paper-scrap__sheet"
+            id="paperSheetImg"
             src="/assets/paper-sheet.webp"
             width="2052"
             height="444"
@@ -561,11 +640,21 @@
           />
           <img
             class="paper-scrap__letter"
+            id="paperLetterImg"
             src="/assets/letter-handwriting.webp"
             width="4501"
             height="651"
             alt="Здравствуй, выходец из моего паблика. Я долго думал, в каком виде дать почитать тебе Unison. А потом вспомнил, что программист и решил написать сайт. Помимо книги, ты также сможешь найти тут всё, к чему я приложил руку: песни, видео и просто длинные посты, которые не уместились в TG. Приятного просмотра. С любовью, Superior.Mor"
           />
+          <canvas class="paper-scrap__burn" id="paperBurnCanvas" aria-hidden="true"></canvas>
+          <canvas class="paper-scrap__sparks" id="paperSparkCanvas" aria-hidden="true"></canvas>
+          <button
+            type="button"
+            class="paper-scrap__ember"
+            id="paperBurnTrigger"
+            aria-label="Поджечь письмо за обугленный уголок"
+            title="Поджечь письмо"
+          ></button>
         </article>
       </section>
 
@@ -1523,6 +1612,283 @@
           });
         }
 
+        function initLetterBurn() {
+          const introSection = document.getElementById("introSection");
+          const paperScrap = document.getElementById("paperScrap");
+          const sheetImg = document.getElementById("paperSheetImg");
+          const letterImg = document.getElementById("paperLetterImg");
+          const burnCanvas = document.getElementById("paperBurnCanvas");
+          const sparkCanvas = document.getElementById("paperSparkCanvas");
+          const burnTrigger = document.getElementById("paperBurnTrigger");
+
+          if (!paperScrap || !burnTrigger || !burnCanvas || !sparkCanvas) return;
+
+          let burning = false;
+
+          function collapseLetter() {
+            const rect = paperScrap.getBoundingClientRect();
+            paperScrap.style.maxHeight = `${Math.ceil(rect.height)}px`;
+            void paperScrap.offsetHeight;
+            introSection.classList.add("is-burned");
+            paperScrap.classList.add("is-collapsed");
+            window.setTimeout(() => {
+              paperScrap.style.display = "none";
+            }, 780);
+          }
+
+          burnTrigger.addEventListener("click", () => {
+            if (burning) return;
+            burning = true;
+            burnTrigger.disabled = true;
+            burnTrigger.style.display = "none";
+
+            if (reducedMotion) {
+              collapseLetter();
+              return;
+            }
+
+            const scrapRect = paperScrap.getBoundingClientRect();
+            const letterRect = letterImg.getBoundingClientRect();
+            const burnCtx = burnCanvas.getContext("2d", { alpha: true });
+            const sparkCtx = sparkCanvas.getContext("2d", { alpha: true });
+
+            if (!burnCtx || !sparkCtx || scrapRect.width < 10 || scrapRect.height < 10) {
+              collapseLetter();
+              return;
+            }
+
+            // Cap internal simulation buffer cleanly for silky 60 FPS across all displays
+            const simScale = Math.min(window.devicePixelRatio || 1, 960 / scrapRect.width);
+            const bw = Math.max(200, Math.round(scrapRect.width * simScale));
+            const bh = Math.max(60, Math.round(scrapRect.height * simScale));
+            burnCanvas.width = bw;
+            burnCanvas.height = bh;
+
+            const snapCanvas = document.createElement("canvas");
+            snapCanvas.width = bw;
+            snapCanvas.height = bh;
+            const snapCtx = snapCanvas.getContext("2d");
+
+            // Draw paper sheet matching CSS `object-fit: cover; object-position: center bottom`
+            const natW = sheetImg.naturalWidth || 2052;
+            const natH = sheetImg.naturalHeight || 444;
+            const coverScale = Math.max(bw / natW, bh / natH);
+            const dw = natW * coverScale;
+            const dh = natH * coverScale;
+            snapCtx.drawImage(sheetImg, (bw - dw) * 0.5, bh - dh, dw, dh);
+
+            // Composite handwriting with `multiply` matching CSS `.paper-scrap__letter`
+            const sx = bw / scrapRect.width;
+            const sy = bh / scrapRect.height;
+            snapCtx.save();
+            snapCtx.globalCompositeOperation = "multiply";
+            snapCtx.globalAlpha = 0.94;
+            snapCtx.drawImage(
+              letterImg,
+              (letterRect.left - scrapRect.left) * sx,
+              (letterRect.top - scrapRect.top) * sy,
+              letterRect.width * sx,
+              letterRect.height * sy
+            );
+            snapCtx.restore();
+
+            let srcBytes;
+            try {
+              srcBytes = snapCtx.getImageData(0, 0, bw, bh).data;
+            } catch (_err) {
+              collapseLetter();
+              return;
+            }
+
+            const total = bw * bh;
+            const src32 = new Uint32Array(srcBytes.buffer);
+            const outImg = burnCtx.createImageData(bw, bh);
+            const outBytes = outImg.data;
+            const out32 = new Uint32Array(outBytes.buffer);
+            const burnTime = new Float32Array(total);
+            burnTime.fill(-1);
+
+            // Precompute organic flame front starting from the charred bottom-right corner
+            const ox = bw * 0.962;
+            const oy = bh * 0.84;
+            const invW = 1 / bw;
+            const invH = 1 / (bh * 1.38);
+            let minD = Infinity;
+            let maxD = -Infinity;
+
+            for (let y = 0; y < bh; y++) {
+              const dy = (oy - y) * invH;
+              for (let x = 0; x < bw; x++) {
+                const idx = y * bw + x;
+                if (srcBytes[idx * 4 + 3] <= 8) continue;
+                const dx = (ox - x) * invW;
+                const dist =
+                  Math.sqrt(dx * dx + dy * dy * 0.54) +
+                  (fbm2D(x * 0.036, y * 0.036) - 0.5) * 0.22 +
+                  (fbm2D(x * 0.105 + 14.3, y * 0.105 + 6.1) - 0.5) * 0.075;
+                burnTime[idx] = dist;
+                if (dist < minD) minD = dist;
+                if (dist > maxD) maxD = dist;
+              }
+            }
+
+            const span = Math.max(0.001, maxD - minD);
+            for (let i = 0; i < total; i++) {
+              if (burnTime[i] >= 0) {
+                burnTime[i] = 0.025 + 0.875 * ((burnTime[i] - minD) / span);
+              }
+            }
+
+            // Prepare high-DPI sparks & floating ash canvas extending above `.paper-scrap`
+            const sparkRect = sparkCanvas.getBoundingClientRect();
+            const sparkDpr = Math.min(window.devicePixelRatio || 1, 2);
+            const sw = Math.max(1, Math.round(sparkRect.width * sparkDpr));
+            const sh = Math.max(1, Math.round(sparkRect.height * sparkDpr));
+            sparkCanvas.width = sw;
+            sparkCanvas.height = sh;
+
+            const scrapOffX = (scrapRect.left - sparkRect.left) * sparkDpr;
+            const scrapOffY = (scrapRect.top - sparkRect.top) * sparkDpr;
+            const toSparkX = (scrapRect.width * sparkDpr) / bw;
+            const toSparkY = (scrapRect.height * sparkDpr) / bh;
+
+            // Hide original DOM images seamlessly right as burn canvas takes over
+            outBytes.set(srcBytes);
+            burnCtx.putImageData(outImg, 0, 0);
+            sheetImg.style.opacity = "0";
+            letterImg.style.opacity = "0";
+
+            const sparks = [];
+            const MAX_SPARKS = 240;
+            const burnDuration = 2650;
+            const startTime = performance.now();
+            let frameIdx = 0;
+
+            function stepBurn(now) {
+              frameIdx++;
+              const elapsed = now - startTime;
+              const lin = clamp(elapsed / burnDuration, 0, 1.08);
+              // Smooth ignition acceleration with continuous velocity across the sheet
+              const t = lin * (0.68 + 0.32 * lin);
+              let spawnedThisFrame = 0;
+              let activeLeft = false;
+              const flickerSeed = (frameIdx * 17.3) % 97;
+
+              out32.fill(0);
+
+              for (let y = 0; y < bh; y++) {
+                const rowOff = y * bw;
+                for (let x = 0; x < bw; x++) {
+                  const idx = rowOff + x;
+                  const bt = burnTime[idx];
+                  if (bt < 0) continue;
+
+                  const d = t - bt;
+                  if (d >= 0.072) continue;
+                  activeLeft = true;
+
+                  if (d < -0.056) {
+                    out32[idx] = src32[idx];
+                    continue;
+                  }
+
+                  const off = idx * 4;
+                  const sr = srcBytes[off];
+                  const sg = srcBytes[off + 1];
+                  const sb = srcBytes[off + 2];
+                  const sa = srcBytes[off + 3];
+
+                  if (d < -0.014) {
+                    // Heat scorch band browning parchment ahead of the flame
+                    const w = (d + 0.056) / 0.042;
+                    const ws = w * w;
+                    outBytes[off] = Math.round(sr * (1 - ws * 0.72) + 86 * (ws * 0.72));
+                    outBytes[off + 1] = Math.round(sg * (1 - ws * 0.82) + 42 * (ws * 0.82));
+                    outBytes[off + 2] = Math.round(sb * (1 - ws * 0.88) + 20 * (ws * 0.88));
+                    outBytes[off + 3] = sa;
+                  } else if (d < 0.015) {
+                    // Incandescent live flame edge
+                    const fl = 0.78 + 0.44 * hash2(x * 0.35 + flickerSeed, y * 0.35);
+                    const core = 1 - Math.abs(d) / 0.015;
+                    outBytes[off] = 255;
+                    outBytes[off + 1] = clamp(Math.round((84 + 146 * core) * fl), 55, 248);
+                    outBytes[off + 2] = clamp(Math.round((16 + 74 * core * core) * fl), 10, 145);
+                    outBytes[off + 3] = sa;
+
+                    if (
+                      sparks.length < MAX_SPARKS &&
+                      spawnedThisFrame < 7 &&
+                      Math.random() < 0.0028
+                    ) {
+                      spawnedThisFrame++;
+                      const isAsh = Math.random() < 0.42;
+                      sparks.push({
+                        x: scrapOffX + x * toSparkX,
+                        y: scrapOffY + y * toSparkY,
+                        vx: (Math.random() - 0.65) * 1.1 * sparkDpr,
+                        vy: -(0.85 + Math.random() * 1.95) * sparkDpr,
+                        size: (isAsh ? 2.2 + Math.random() * 2.8 : 1.3 + Math.random() * 1.8) * sparkDpr,
+                        life: 0,
+                        maxLife: isAsh ? 42 + Math.random() * 34 : 26 + Math.random() * 22,
+                        phase: Math.random() * 6.28,
+                        isAsh,
+                      });
+                    }
+                  } else {
+                    // Glowing charcoal embers & curling crumbling ash
+                    const cw = (d - 0.015) / 0.057;
+                    const fadeA = clamp(1 - cw * cw, 0, 1);
+                    const emberMask = Math.max(0, 1 - cw * 2.2);
+                    const crackle = hash2(x * 0.55 + flickerSeed * 0.2, y * 0.55);
+                    const isEmber = emberMask > 0.1 && crackle > 0.76;
+                    outBytes[off] = isEmber ? Math.round(188 * emberMask + 18) : 18;
+                    outBytes[off + 1] = isEmber ? Math.round(62 * emberMask + 14) : 14;
+                    outBytes[off + 2] = isEmber ? 18 : 13;
+                    outBytes[off + 3] = Math.round(sa * fadeA);
+                  }
+                }
+              }
+
+              burnCtx.putImageData(outImg, 0, 0);
+
+              // Update and draw rising glowing embers + drifting ash flakes
+              sparkCtx.clearRect(0, 0, sw, sh);
+              for (let i = sparks.length - 1; i >= 0; i--) {
+                const p = sparks[i];
+                p.life++;
+                if (p.life >= p.maxLife) {
+                  sparks.splice(i, 1);
+                  continue;
+                }
+                const lp = p.life / p.maxLife;
+                p.x += p.vx + Math.sin(p.life * 0.16 + p.phase) * 0.55 * sparkDpr;
+                p.y += p.vy;
+                p.vy *= 0.99;
+
+                if (p.isAsh) {
+                  const a = clamp(1 - lp, 0, 1) * 0.78;
+                  sparkCtx.fillStyle = `rgba(26, 21, 19, ${a.toFixed(3)})`;
+                } else {
+                  const a = clamp((1 - lp) * 1.15, 0, 1);
+                  const g = Math.round(185 * (1 - lp) + 45);
+                  sparkCtx.fillStyle = `rgba(255, ${g}, 48, ${a.toFixed(3)})`;
+                }
+                sparkCtx.fillRect(p.x, p.y, p.size, p.size * (p.isAsh ? 0.72 : 1));
+              }
+
+              if (activeLeft || sparks.length > 0) {
+                window.requestAnimationFrame(stepBurn);
+              } else {
+                burnCtx.clearRect(0, 0, bw, bh);
+                sparkCtx.clearRect(0, 0, sw, sh);
+                collapseLetter();
+              }
+            }
+
+            window.requestAnimationFrame(stepBurn);
+          });
+        }
+
         function init() {
           window.scrollTo(0, 0);
           fitHeroRange();
@@ -1550,6 +1916,7 @@
           });
 
           setupHeroVideo();
+          initLetterBurn();
         }
 
         topBarBrand.addEventListener("click", (e) => {
