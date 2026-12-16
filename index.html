@@ -316,7 +316,7 @@
       .letter-underneath {
         position: absolute;
         left: 50%;
-        top: 48%;
+        top: 50%;
         transform: translate(-50%, -50%);
         width: clamp(260px, 78%, 1260px);
         height: auto;
@@ -908,7 +908,7 @@
             <div class="unison-banner__kicker">Книга</div>
             <h2 class="unison-banner__title">UNISON</h2>
             <p class="unison-banner__text">
-              Здесь будет короткое описание книги: пара предложений об истории, героях и атмосфере рейса.
+              Вот-вот выложу первый акт. Редактирую. Пока здесь заглушка.
             </p>
             <span class="unison-banner__cta">Перейти к книге →</span>
           </div>
@@ -1114,6 +1114,9 @@
           if (Math.abs(diff) <= 0.35) {
             smoothCurrentY = smoothTargetY;
             window.scrollTo({ top: smoothCurrentY, behavior: "instant" });
+            if (heroDone && introSettled && !introRetired) {
+              retireBurnedIntro();
+            }
             smoothScrollRaf = null;
             smoothLastTs = 0;
             return;
@@ -1121,6 +1124,10 @@
 
           smoothCurrentY += diff * factor;
           window.scrollTo({ top: smoothCurrentY, behavior: "instant" });
+
+          if (heroDone && introSettled && !introRetired) {
+            retireBurnedIntro();
+          }
 
           if (Math.abs(smoothTargetY - smoothCurrentY) > 0.35) {
             smoothScrollRaf = window.requestAnimationFrame(stepSmoothScroll);
@@ -1960,23 +1967,23 @@
           const unisonSection = document.getElementById("unisonSection");
           if (!introSection || !unisonSection) return;
 
-          const headerH =
-            parseFloat(
-              getComputedStyle(document.documentElement).getPropertyValue("--header-h")
-            ) || 64;
+          // Wait until the burned note completely clears the viewport top so Unison stays pinned at 0px delta
           const rect = introSection.getBoundingClientRect();
-          if (rect.bottom > headerH + 4) return;
+          if (rect.bottom > 0) return;
 
           introRetired = true;
           const curY = window.scrollY || window.pageYOffset || 0;
-          const unisonBefore = unisonSection.getBoundingClientRect().top;
+          const unisonDocBefore = curY + unisonSection.getBoundingClientRect().top;
 
           introSection.style.display = "none";
           unisonSection.classList.add("is-first-block");
 
-          const unisonAfter = unisonSection.getBoundingClientRect().top;
-          const newScrollY = Math.max(0, Math.round(curY + (unisonAfter - unisonBefore)));
+          const actualYNow = window.scrollY || window.pageYOffset || 0;
+          const unisonDocAfter = actualYNow + unisonSection.getBoundingClientRect().top;
+          const layoutDelta = Math.max(0, unisonDocBefore - unisonDocAfter);
+          const newScrollY = Math.max(0, Math.round(curY - layoutDelta));
           const deltaShift = curY - newScrollY;
+
           retiredBgOffset += deltaShift;
           document.body.style.backgroundPosition = `0px ${-retiredBgOffset}px`;
           window.scrollTo({ top: newScrollY, behavior: "instant" });
@@ -2008,24 +2015,38 @@
             const noteRect = letterUnderneath
               ? letterUnderneath.getBoundingClientRect()
               : { height: 70 };
-            const targetH = Math.ceil(
-              noteRect.height + Math.max(40, Math.min(88, window.innerWidth * 0.045))
-            );
+            // Match `.letter-stage.is-settled { padding-block: clamp(20px, 2.6vw, 44px) }` to 0.0px
+            const padY = clamp(window.innerWidth * 0.026, 20, 44);
+            const targetH = noteRect.height + padY * 2;
 
-            letterStage.style.height = `${Math.ceil(stageRect.height)}px`;
+            letterStage.style.height = `${stageRect.height}px`;
             paperScrap.classList.add("is-burning-done");
             void letterStage.offsetHeight;
 
             introSection.classList.add("is-burned");
             letterStage.style.height = `${targetH}px`;
 
-            window.setTimeout(() => {
+            let settledDone = false;
+            function finishSettle() {
+              if (settledDone) return;
+              settledDone = true;
               paperScrap.style.display = "none";
               letterStage.classList.add("is-settled");
               letterStage.style.height = "";
               introSettled = true;
               retireBurnedIntro();
-            }, 740);
+            }
+
+            letterStage.addEventListener(
+              "transitionend",
+              (ev) => {
+                if (ev.target === letterStage && ev.propertyName === "height") {
+                  finishSettle();
+                }
+              },
+              { once: true }
+            );
+            window.setTimeout(finishSettle, 820);
           }
 
           burnTrigger.addEventListener("click", () => {
