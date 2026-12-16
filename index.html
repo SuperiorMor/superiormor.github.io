@@ -1075,6 +1075,95 @@
           );
         }
 
+        // Smooth slow wheel scroll state
+        let smoothTargetY = 0;
+        let smoothCurrentY = 0;
+        let smoothScrollRaf = null;
+        let smoothLastTs = 0;
+
+        function getMaxScroll() {
+          return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        }
+
+        function cancelSmoothScroll(syncY) {
+          if (smoothScrollRaf !== null) {
+            cancelAnimationFrame(smoothScrollRaf);
+            smoothScrollRaf = null;
+          }
+          smoothLastTs = 0;
+          if (typeof syncY === "number") {
+            smoothTargetY = syncY;
+            smoothCurrentY = syncY;
+          }
+        }
+
+        function stepSmoothScroll(now) {
+          if (isScrollLocked) {
+            cancelSmoothScroll(0);
+            return;
+          }
+          const dt = smoothLastTs
+            ? clamp((now - smoothLastTs) / 16.6667, 0.25, 2.5)
+            : 1;
+          smoothLastTs = now;
+
+          const baseFactor = heroDone ? 0.125 : 0.105;
+          const factor = 1 - Math.pow(1 - baseFactor, dt);
+          const diff = smoothTargetY - smoothCurrentY;
+
+          if (Math.abs(diff) <= 0.35) {
+            smoothCurrentY = smoothTargetY;
+            window.scrollTo({ top: smoothCurrentY, behavior: "instant" });
+            smoothScrollRaf = null;
+            smoothLastTs = 0;
+            return;
+          }
+
+          smoothCurrentY += diff * factor;
+          window.scrollTo({ top: smoothCurrentY, behavior: "instant" });
+
+          if (Math.abs(smoothTargetY - smoothCurrentY) > 0.35) {
+            smoothScrollRaf = window.requestAnimationFrame(stepSmoothScroll);
+          } else {
+            smoothScrollRaf = null;
+            smoothLastTs = 0;
+          }
+        }
+
+        function onWheelSlow(e) {
+          if (reducedMotion || e.ctrlKey || e.metaKey) return;
+          e.preventDefault();
+
+          if (isScrollLocked) return;
+
+          let dy = e.deltaY || 0;
+          if (e.deltaMode === 1) {
+            dy *= 26;
+          } else if (e.deltaMode === 2) {
+            dy *= window.innerHeight * 0.85;
+          }
+
+          if (!heroDone && dy < 0) return;
+
+          if (smoothScrollRaf === null) {
+            smoothCurrentY = window.scrollY || window.pageYOffset || 0;
+            smoothTargetY = smoothCurrentY;
+            smoothLastTs = 0;
+          }
+
+          // Deliberately slow tactile pace on Hero (~0.32x) so every sand grain reads cleanly
+          const scaled = heroDone
+            ? clamp(dy * 0.6, -110, 110)
+            : clamp(dy * 0.32, 0, 52);
+
+          const minY = heroDone ? 0 : peakScrollY;
+          smoothTargetY = clamp(smoothTargetY + scaled, minY, getMaxScroll());
+
+          if (smoothScrollRaf === null && Math.abs(smoothTargetY - smoothCurrentY) > 0.35) {
+            smoothScrollRaf = window.requestAnimationFrame(stepSmoothScroll);
+          }
+        }
+
         function blockScrollEvent(e) {
           if (!isScrollLocked) return;
           e.preventDefault();
@@ -1093,12 +1182,6 @@
             if (upKeys.includes(e.key) || (e.shiftKey && (e.key === " " || e.code === "Space"))) {
               e.preventDefault();
             }
-          }
-        }
-
-        function blockUpwardWheel(e) {
-          if (!isScrollLocked && !heroDone && e.deltaY < 0) {
-            e.preventDefault();
           }
         }
 
@@ -1128,10 +1211,8 @@
           htmlEl.classList.remove("is-locked");
           document.body.classList.remove("is-locked");
           document.body.classList.add("is-unlocked");
-          window.removeEventListener("wheel", blockScrollEvent);
           window.removeEventListener("touchmove", blockScrollEvent);
           if (!heroDone && !reducedMotion) {
-            window.addEventListener("wheel", blockUpwardWheel, { passive: false });
             window.addEventListener("touchstart", onTouchStartGuard, { passive: true });
             window.addEventListener("touchmove", blockUpwardTouch, { passive: false });
           } else {
@@ -1152,7 +1233,6 @@
           peakScrollY = heroScrollRange;
           renderTopBarSand(heroScrollRange);
 
-          window.removeEventListener("wheel", blockUpwardWheel);
           window.removeEventListener("touchstart", onTouchStartGuard);
           window.removeEventListener("touchmove", blockUpwardTouch);
           window.removeEventListener("keydown", blockScrollKeys);
@@ -1167,6 +1247,8 @@
           heroEl.style.display = "none";
           window.scrollTo({ top: extraScroll, behavior: "instant" });
           currentScrollY = extraScroll;
+          smoothCurrentY = extraScroll;
+          smoothTargetY = clamp(smoothTargetY - heroScrollRange, extraScroll, extraScroll + 140);
 
           particlesReady = false;
           count = 0;
@@ -1894,10 +1976,13 @@
 
           const unisonAfter = unisonSection.getBoundingClientRect().top;
           const newScrollY = Math.max(0, Math.round(curY + (unisonAfter - unisonBefore)));
-          retiredBgOffset += curY - newScrollY;
+          const deltaShift = curY - newScrollY;
+          retiredBgOffset += deltaShift;
           document.body.style.backgroundPosition = `0px ${-retiredBgOffset}px`;
           window.scrollTo({ top: newScrollY, behavior: "instant" });
           currentScrollY = newScrollY;
+          smoothCurrentY = newScrollY;
+          smoothTargetY = Math.max(0, smoothTargetY - deltaShift);
         }
 
         function initLetterBurn() {
@@ -2268,6 +2353,7 @@
               const targetY = Number(state.scrollY) || 0;
               window.scrollTo({ top: targetY, behavior: "instant" });
               currentScrollY = targetY;
+              cancelSmoothScroll(targetY);
             } else {
               retiredBgOffset = heroScrollRange;
               document.body.style.backgroundPosition = `0px ${-retiredBgOffset}px`;
@@ -2285,13 +2371,18 @@
               } else {
                 window.scrollTo(0, 0);
               }
+              cancelSmoothScroll(window.scrollY || window.pageYOffset || 0);
             }
 
+            if (!reducedMotion) {
+              window.addEventListener("wheel", onWheelSlow, { passive: false });
+            }
             initLetterBurn();
             return;
           }
 
           window.scrollTo(0, 0);
+          cancelSmoothScroll(0);
           fitHeroRange();
           currentScrollY = 0;
           peakScrollY = 0;
@@ -2304,7 +2395,7 @@
             return;
           }
 
-          window.addEventListener("wheel", blockScrollEvent, { passive: false });
+          window.addEventListener("wheel", onWheelSlow, { passive: false });
           window.addEventListener("touchmove", blockScrollEvent, { passive: false });
           window.addEventListener("keydown", blockScrollKeys, { passive: false });
 
@@ -2328,7 +2419,16 @@
 
         topBarBrand.addEventListener("click", (e) => {
           e.preventDefault();
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          if (reducedMotion) {
+            window.scrollTo({ top: 0, behavior: "auto" });
+            return;
+          }
+          smoothCurrentY = window.scrollY || window.pageYOffset || 0;
+          smoothTargetY = 0;
+          smoothLastTs = 0;
+          if (smoothScrollRaf === null && smoothCurrentY > 0.35) {
+            smoothScrollRaf = window.requestAnimationFrame(stepSmoothScroll);
+          }
         });
         window.addEventListener("scroll", onScroll, { passive: true });
         window.addEventListener("resize", handleResize, { passive: true });
