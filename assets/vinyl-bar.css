@@ -7,8 +7,9 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 70px;
-  transform: translate3d(0, 100%, 0);
+  height: 58px;
+  overflow: visible;
+  transform: translate3d(0, calc(100% + 52px), 0);
   z-index: 55;
   padding-inline: var(--page-gutter, clamp(20px, 6vw, 136px));
   background: var(--aged-parchment, #e5d3b4);
@@ -32,36 +33,46 @@
 }
 
 .vinyl-bar__deck-side {
+  height: 100%;
   display: flex;
   align-items: center;
-  gap: clamp(14px, 2vw, 28px);
+  gap: clamp(18px, 2.4vw, 34px);
   min-width: 0;
 }
 
-/* Mini Vinyl Turntable (Left) */
+/* Sculptural Turntable rising above the bottom bar */
 .turntable {
   position: relative;
-  width: 54px;
-  height: 54px;
-  border-radius: 9px;
+  width: 84px;
+  height: 84px;
+  align-self: flex-end;
+  margin-bottom: 8px;
+  border-radius: 13px;
   background: radial-gradient(circle at 46% 52%, #243037 0%, #12181c 88%);
-  border: 1px solid rgba(27, 37, 42, 0.38);
+  border: 1.5px solid rgba(27, 37, 42, 0.65);
   box-shadow:
-    0 4px 12px rgba(27, 37, 42, 0.24),
-    inset 0 2px 5px rgba(0, 0, 0, 0.65);
+    0 14px 30px rgba(0, 0, 0, 0.44),
+    0 4px 10px rgba(27, 37, 42, 0.34),
+    inset 0 2px 6px rgba(0, 0, 0, 0.72);
   display: grid;
   place-items: center;
   cursor: pointer;
   flex-shrink: 0;
   padding: 0;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.turntable:hover,
+.turntable:focus-visible {
+  transform: translateY(-2px);
 }
 
 .turntable__led {
   position: absolute;
-  left: 5px;
-  bottom: 5px;
-  width: 4px;
-  height: 4px;
+  left: 8px;
+  bottom: 8px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: rgba(229, 211, 180, 0.24);
   transition: background-color 0.3s ease, box-shadow 0.3s ease;
@@ -73,16 +84,16 @@
 }
 
 .vinyl-disc {
-  width: 44px;
-  height: 44px;
+  width: 68px;
+  height: 68px;
   border-radius: 50%;
   position: relative;
   background:
     conic-gradient(
       from 25deg,
-      rgba(255, 255, 255, 0.08) 0deg 35deg,
+      rgba(255, 255, 255, 0.09) 0deg 35deg,
       transparent 65deg 185deg,
-      rgba(255, 255, 255, 0.07) 210deg 245deg,
+      rgba(255, 255, 255, 0.08) 210deg 245deg,
       transparent 275deg 360deg
     ),
     repeating-radial-gradient(
@@ -92,7 +103,7 @@
       #1e2328 2px,
       #111316 3px
     );
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.75);
   display: grid;
   place-items: center;
   animation: vinylSpin 2.8s linear infinite;
@@ -110,8 +121,8 @@
 }
 
 .vinyl-disc__label {
-  width: 17px;
-  height: 17px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--vinyl-label, #e5d3b4);
   border: 1.5px solid rgba(17, 24, 28, 0.55);
@@ -121,8 +132,8 @@
 }
 
 .vinyl-disc__spindle {
-  width: 4px;
-  height: 4px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: #1b252a;
   box-shadow: 0 0 0 1px rgba(229, 211, 180, 0.45);
@@ -140,12 +151,12 @@
 /* Pivoting Tonearm */
 .tonearm {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 22px;
-  height: 40px;
+  top: 4px;
+  right: 4px;
+  width: 32px;
+  height: 58px;
   pointer-events: none;
-  transform-origin: 17px 7px;
+  transform-origin: 75% 18.18%;
   transform: rotate(-26deg);
   transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -154,17 +165,19 @@
   transform: rotate(3deg);
 }
 
-/* Square Vinyl Album Sleeves flowing right from turntable */
+/* Square Vinyl Album Sleeves flowing right from turntable, taller than the bar */
 .vinyl-covers {
+  align-self: flex-end;
+  margin-bottom: 8px;
   display: flex;
-  align-items: center;
-  gap: clamp(14px, 1.8vw, 24px);
+  align-items: flex-end;
+  gap: clamp(16px, 2vw, 28px);
 }
 
 .record-cover {
   position: relative;
-  width: 48px;
-  height: 48px;
+  width: 76px;
+  height: 76px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -175,10 +188,10 @@
 
 .record-cover__disc {
   position: absolute;
-  top: 3px;
-  right: -2px;
-  width: 42px;
-  height: 42px;
+  top: 5px;
+  right: -4px;
+  width: 66px;
+  height: 66px;
   border-radius: 50%;
   background:
     repeating-radial-gradient(
@@ -188,7 +201,7 @@
       #262c32 2px,
       #111316 3px
     );
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
   transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 1;
 }
@@ -196,7 +209,7 @@
 .record-cover:hover .record-cover__disc,
 .record-cover:focus-visible .record-cover__disc,
 .record-cover.is-active .record-cover__disc {
-  transform: translateX(9px);
+  transform: translateX(13px);
 }
 
 .record-cover__art {
@@ -204,26 +217,28 @@
   z-index: 2;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 4px;
+  width: 76px;
+  height: 76px;
+  border-radius: 5px;
   overflow: hidden;
   background: #1b252a;
-  border: 1.5px solid rgba(27, 37, 42, 0.32);
-  box-shadow: 0 4px 12px rgba(27, 37, 42, 0.28);
+  border: 1.5px solid rgba(27, 37, 42, 0.4);
+  box-shadow:
+    0 12px 24px rgba(0, 0, 0, 0.42),
+    0 3px 8px rgba(27, 37, 42, 0.28);
   transition: border-color 0.22s ease, box-shadow 0.22s ease;
 }
 
 .record-cover.is-active .record-cover__art {
   border-color: var(--deep-ink, #1b252a);
   box-shadow:
-    0 6px 16px rgba(27, 37, 42, 0.42),
-    0 0 0 1.5px rgba(27, 37, 42, 0.85);
+    0 14px 28px rgba(0, 0, 0, 0.5),
+    0 0 0 2px rgba(27, 37, 42, 0.9);
 }
 
 .record-cover:hover,
 .record-cover:focus-visible {
-  transform: translateY(-2px);
+  transform: translateY(-4px);
 }
 
 .record-cover__art img {
@@ -244,7 +259,7 @@
     #161f24;
   color: var(--aged-parchment, #e5d3b4);
   font-family: var(--font-display, Georgia, serif);
-  font-size: 17px;
+  font-size: 20px;
   font-weight: 600;
   letter-spacing: 0.08em;
   user-select: none;
@@ -351,6 +366,49 @@
 }
 
 @media (max-width: 520px) {
+  .vinyl-bar {
+    height: 54px;
+  }
+
+  .turntable {
+    width: 70px;
+    height: 70px;
+    margin-bottom: 7px;
+    border-radius: 11px;
+  }
+
+  .vinyl-disc {
+    width: 56px;
+    height: 56px;
+  }
+
+  .vinyl-disc__label {
+    width: 20px;
+    height: 20px;
+  }
+
+  .tonearm {
+    width: 27px;
+    height: 49.5px;
+  }
+
+  .vinyl-covers {
+    margin-bottom: 7px;
+    gap: 12px;
+  }
+
+  .record-cover,
+  .record-cover__art {
+    width: 64px;
+    height: 64px;
+  }
+
+  .record-cover__disc {
+    top: 4px;
+    width: 56px;
+    height: 56px;
+  }
+
   .vinyl-sound-btn__label {
     display: none;
   }
