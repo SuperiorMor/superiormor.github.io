@@ -797,28 +797,24 @@
       }
 
       /* -----------------------------------------
-         Bottom Vinyl Turntable Bar
+         Bottom Vinyl Turntable Bar (Mirrored Top Bar)
          ----------------------------------------- */
       .vinyl-bar {
         position: fixed;
-        left: 50%;
-        bottom: clamp(12px, 2vw, 22px);
-        transform: translate3d(-50%, calc(100% + 44px), 0);
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 70px;
+        transform: translate3d(0, 100%, 0);
         z-index: 55;
-        width: min(740px, calc(100vw - 24px));
-        padding: 9px 14px 9px 10px;
-        border-radius: 16px;
-        background: rgba(17, 24, 28, 0.92);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-        border: 1px solid rgba(229, 211, 180, 0.16);
-        box-shadow:
-          0 22px 48px rgba(0, 0, 0, 0.62),
-          inset 0 1px 0 rgba(229, 211, 180, 0.08);
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto;
+        padding-inline: var(--page-gutter);
+        background: var(--aged-parchment);
+        border-top: 1px solid rgba(27, 37, 42, 0.16);
+        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.34);
+        display: flex;
         align-items: center;
-        gap: clamp(10px, 1.6vw, 18px);
+        justify-content: space-between;
+        gap: clamp(12px, 2vw, 24px);
         opacity: 0;
         pointer-events: none;
         transition:
@@ -827,20 +823,29 @@
       }
 
       .vinyl-bar.is-visible {
-        transform: translate3d(-50%, 0, 0);
+        transform: translate3d(0, 0, 0);
         opacity: 1;
         pointer-events: auto;
       }
 
-      /* Mini Vinyl Turntable */
+      .vinyl-bar__deck-side {
+        display: flex;
+        align-items: center;
+        gap: clamp(14px, 2vw, 28px);
+        min-width: 0;
+      }
+
+      /* Mini Vinyl Turntable (Left) */
       .turntable {
         position: relative;
-        width: 58px;
-        height: 58px;
-        border-radius: 11px;
+        width: 54px;
+        height: 54px;
+        border-radius: 9px;
         background: radial-gradient(circle at 46% 52%, #243037 0%, #12181c 88%);
-        border: 1px solid rgba(229, 211, 180, 0.14);
-        box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+        border: 1px solid rgba(27, 37, 42, 0.38);
+        box-shadow:
+          0 4px 12px rgba(27, 37, 42, 0.24),
+          inset 0 2px 5px rgba(0, 0, 0, 0.65);
         display: grid;
         place-items: center;
         cursor: pointer;
@@ -855,18 +860,18 @@
         width: 4px;
         height: 4px;
         border-radius: 50%;
-        background: rgba(229, 211, 180, 0.2);
+        background: rgba(229, 211, 180, 0.24);
         transition: background-color 0.3s ease, box-shadow 0.3s ease;
       }
 
       .vinyl-bar.is-playing .turntable__led {
         background: #ffb85c;
-        box-shadow: 0 0 8px rgba(255, 184, 92, 0.9);
+        box-shadow: 0 0 8px rgba(255, 184, 92, 0.95);
       }
 
       .vinyl-disc {
-        width: 48px;
-        height: 48px;
+        width: 44px;
+        height: 44px;
         border-radius: 50%;
         position: relative;
         background:
@@ -902,8 +907,8 @@
       }
 
       .vinyl-disc__label {
-        width: 19px;
-        height: 19px;
+        width: 17px;
+        height: 17px;
         border-radius: 50%;
         background: var(--vinyl-label, #e5d3b4);
         border: 1.5px solid rgba(17, 24, 28, 0.55);
@@ -934,10 +939,10 @@
         position: absolute;
         top: 2px;
         right: 2px;
-        width: 24px;
-        height: 44px;
+        width: 22px;
+        height: 40px;
         pointer-events: none;
-        transform-origin: 18px 8px;
+        transform-origin: 17px 7px;
         transform: rotate(-26deg);
         transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
       }
@@ -946,102 +951,141 @@
         transform: rotate(3deg);
       }
 
-      /* Track Meta + Record Pills */
+      /* Square Vinyl Album Sleeves flowing right from turntable */
+      .vinyl-covers {
+        display: flex;
+        align-items: center;
+        gap: clamp(14px, 1.8vw, 24px);
+      }
+
+      .record-cover {
+        position: relative;
+        width: 48px;
+        height: 48px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .record-cover__disc {
+        position: absolute;
+        top: 3px;
+        right: -2px;
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background:
+          repeating-radial-gradient(
+            circle at center,
+            #111316 0px,
+            #111316 1.5px,
+            #262c32 2px,
+            #111316 3px
+          );
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+        transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        z-index: 1;
+      }
+
+      .record-cover:hover .record-cover__disc,
+      .record-cover:focus-visible .record-cover__disc,
+      .record-cover.is-active .record-cover__disc {
+        transform: translateX(9px);
+      }
+
+      .record-cover__art {
+        position: relative;
+        z-index: 2;
+        display: block;
+        width: 48px;
+        height: 48px;
+        border-radius: 4px;
+        overflow: hidden;
+        background: #1b252a;
+        border: 1.5px solid rgba(27, 37, 42, 0.32);
+        box-shadow: 0 4px 12px rgba(27, 37, 42, 0.28);
+        transition: border-color 0.22s ease, box-shadow 0.22s ease;
+      }
+
+      .record-cover.is-active .record-cover__art {
+        border-color: var(--deep-ink);
+        box-shadow:
+          0 6px 16px rgba(27, 37, 42, 0.42),
+          0 0 0 1.5px rgba(27, 37, 42, 0.85);
+      }
+
+      .record-cover:hover,
+      .record-cover:focus-visible {
+        transform: translateY(-2px);
+      }
+
+      .record-cover__art img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        user-select: none;
+      }
+
+      .record-cover__badge {
+        position: absolute;
+        left: 50%;
+        bottom: -7px;
+        width: 16px;
+        height: 2.5px;
+        border-radius: 2px;
+        background: var(--burnt-terracotta);
+        transform: translateX(-50%) scaleX(0);
+        opacity: 0;
+        transition: transform 0.25s ease, opacity 0.25s ease;
+      }
+
+      .record-cover.is-recommended .record-cover__badge {
+        transform: translateX(-50%) scaleX(1);
+        opacity: 1;
+      }
+
+      /* Track Info beside covers */
       .vinyl-bar__meta {
         min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: 6px;
-      }
-
-      .vinyl-bar__top {
-        display: flex;
-        align-items: baseline;
-        gap: 8px;
-        min-width: 0;
+        gap: 2px;
+        padding-left: clamp(4px, 0.8vw, 14px);
       }
 
       .vinyl-bar__tag {
-        flex-shrink: 0;
         font-size: 10px;
-        font-weight: 500;
+        font-weight: 600;
         letter-spacing: 0.16em;
         text-transform: uppercase;
-        color: var(--vintage-ochre);
+        color: var(--warm-mahogany);
       }
 
       .vinyl-bar__title {
         font-family: var(--font-display);
-        font-size: clamp(1rem, 1.3vw, 1.18rem);
+        font-size: clamp(1rem, 1.35vw, 1.24rem);
         font-weight: 600;
-        color: var(--aged-parchment);
+        color: var(--deep-ink);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
 
-      .vinyl-pills {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 6px;
-      }
-
-      .vinyl-pill {
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        padding: 3px 9px;
-        border-radius: 999px;
-        border: 1px solid rgba(229, 211, 180, 0.16);
-        background: rgba(229, 211, 180, 0.04);
-        color: var(--aged-parchment-70);
-        font-family: var(--font-sans);
-        font-size: 11px;
-        font-weight: 500;
-        cursor: pointer;
-        transition:
-          border-color 0.22s ease,
-          background-color 0.22s ease,
-          color 0.22s ease;
-      }
-
-      .vinyl-pill:hover,
-      .vinyl-pill:focus-visible {
-        border-color: rgba(229, 211, 180, 0.4);
-        color: var(--aged-parchment);
-      }
-
-      .vinyl-pill.is-active {
-        background: rgba(229, 211, 180, 0.14);
-        border-color: var(--aged-parchment);
-        color: var(--aged-parchment);
-      }
-
-      .vinyl-pill__dot {
-        width: 5px;
-        height: 5px;
-        border-radius: 50%;
-        background: var(--vintage-ochre);
-        display: none;
-      }
-
-      .vinyl-pill.is-recommended .vinyl-pill__dot {
-        display: inline-block;
-      }
-
-      /* Sound / Play Button */
+      /* Sound / Play Button (Far Right, Deep Ink on Parchment) */
       .vinyl-sound-btn {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        height: 44px;
-        padding: 0 16px;
+        height: 40px;
+        padding: 0 15px;
         border-radius: 999px;
-        border: 1px solid rgba(229, 211, 180, 0.28);
-        background: rgba(229, 211, 180, 0.09);
-        color: var(--aged-parchment);
+        border: 1px solid rgba(27, 37, 42, 0.24);
+        background: rgba(27, 37, 42, 0.06);
+        color: var(--deep-ink);
         font-family: var(--font-sans);
         font-size: 11px;
         font-weight: 500;
@@ -1052,20 +1096,19 @@
         transition:
           background-color 0.25s ease,
           color 0.25s ease,
-          border-color 0.25s ease,
-          transform 0.2s ease;
+          border-color 0.25s ease;
       }
 
       .vinyl-sound-btn:hover,
       .vinyl-sound-btn:focus-visible {
-        border-color: var(--aged-parchment);
-        background: rgba(229, 211, 180, 0.16);
+        border-color: var(--deep-ink);
+        background: rgba(27, 37, 42, 0.12);
       }
 
       .vinyl-bar.is-playing .vinyl-sound-btn {
-        background: var(--aged-parchment);
-        border-color: var(--aged-parchment);
-        color: var(--deep-ink);
+        background: var(--deep-ink);
+        border-color: var(--deep-ink);
+        color: var(--aged-parchment);
       }
 
       .vinyl-sound-btn__bars {
@@ -1099,22 +1142,19 @@
         50% { transform: scaleY(1); }
       }
 
-      @media (max-width: 600px) {
-        .vinyl-bar {
-          padding: 8px 10px 8px 8px;
-          gap: 10px;
-        }
-
-        .vinyl-bar__tag {
+      @media (max-width: 720px) {
+        .vinyl-bar__meta {
           display: none;
         }
+      }
 
+      @media (max-width: 520px) {
         .vinyl-sound-btn__label {
           display: none;
         }
 
         .vinyl-sound-btn {
-          width: 44px;
+          width: 40px;
           padding: 0;
           justify-content: center;
         }
@@ -1268,53 +1308,84 @@
       </section>
     </main>
 
-    <!-- Bottom Vinyl Turntable Music Bar -->
+    <!-- Bottom Vinyl Turntable Music Bar (Mirrored Top Bar) -->
     <aside class="vinyl-bar" id="vinylBar" aria-label="Виниловый проигрыватель" aria-hidden="true">
-      <button
-        type="button"
-        class="turntable"
-        id="turntableBtn"
-        aria-label="Запустить или остановить пластинку"
-      >
-        <div class="vinyl-disc" id="vinylDisc">
-          <div class="vinyl-disc__label">
-            <span class="vinyl-disc__spindle"></span>
+      <div class="vinyl-bar__deck-side">
+        <button
+          type="button"
+          class="turntable"
+          id="turntableBtn"
+          aria-label="Запустить или остановить пластинку"
+        >
+          <div class="vinyl-disc" id="vinylDisc">
+            <div class="vinyl-disc__label">
+              <span class="vinyl-disc__spindle"></span>
+            </div>
           </div>
-        </div>
-        <svg class="tonearm" viewBox="0 0 24 44" aria-hidden="true">
-          <circle cx="18" cy="8" r="4" fill="#c8934a" />
-          <circle cx="18" cy="8" r="1.5" fill="#1b252a" />
-          <path
-            d="M18 11 L15.5 31 L10 38"
-            fill="none"
-            stroke="#e5d3b4"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-          <rect x="7.5" y="36.5" width="4.5" height="5.5" rx="1" transform="rotate(28 9.7 39)" fill="#c8934a" />
-        </svg>
-        <span class="turntable__led" aria-hidden="true"></span>
-      </button>
+          <svg class="tonearm" viewBox="0 0 24 44" aria-hidden="true">
+            <circle cx="18" cy="8" r="4" fill="#c8934a" />
+            <circle cx="18" cy="8" r="1.5" fill="#1b252a" />
+            <path
+              d="M18 11 L15.5 31 L10 38"
+              fill="none"
+              stroke="#e5d3b4"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <rect x="7.5" y="36.5" width="4.5" height="5.5" rx="1" transform="rotate(28 9.7 39)" fill="#c8934a" />
+          </svg>
+          <span class="turntable__led" aria-hidden="true"></span>
+        </button>
 
-      <div class="vinyl-bar__meta">
-        <div class="vinyl-bar__top">
-          <span class="vinyl-bar__tag" id="vinylZoneTag">К этому месту</span>
-          <span class="vinyl-bar__title" id="vinylTrackTitle">Пластинка I · Бумага и тишина</span>
+        <div class="vinyl-covers" role="group" aria-label="Обложки пластинок">
+          <button
+            type="button"
+            class="record-cover is-active is-recommended"
+            data-record="letter"
+            aria-label="Пластинка I — Письмо"
+          >
+            <span class="record-cover__disc" aria-hidden="true"></span>
+            <span class="record-cover__art">
+              <img src="/assets/paper-sheet.webp" alt="Обложка пластинки Письмо" />
+            </span>
+            <span class="record-cover__badge" aria-hidden="true"></span>
+          </button>
+
+          <button
+            type="button"
+            class="record-cover"
+            data-record="unison"
+            aria-label="Пластинка II — Унисон"
+          >
+            <span class="record-cover__disc" aria-hidden="true"></span>
+            <span class="record-cover__art">
+              <img
+                src="/assets/unison-banner.jpg"
+                style="object-position: 82% center"
+                alt="Обложка пластинки Унисон"
+              />
+            </span>
+            <span class="record-cover__badge" aria-hidden="true"></span>
+          </button>
+
+          <button
+            type="button"
+            class="record-cover"
+            data-record="crimea"
+            aria-label="Пластинка III — Крымский дневник"
+          >
+            <span class="record-cover__disc" aria-hidden="true"></span>
+            <span class="record-cover__art">
+              <img src="/assets/polaroids/p01.webp" alt="Обложка пластинки Крым" />
+            </span>
+            <span class="record-cover__badge" aria-hidden="true"></span>
+          </button>
         </div>
-        <div class="vinyl-pills" role="group" aria-label="Выбор пластинки">
-          <button type="button" class="vinyl-pill is-active is-recommended" data-record="letter">
-            <span class="vinyl-pill__dot" aria-hidden="true"></span>
-            <span>Письмо</span>
-          </button>
-          <button type="button" class="vinyl-pill" data-record="unison">
-            <span class="vinyl-pill__dot" aria-hidden="true"></span>
-            <span>Унисон</span>
-          </button>
-          <button type="button" class="vinyl-pill" data-record="crimea">
-            <span class="vinyl-pill__dot" aria-hidden="true"></span>
-            <span>Крым</span>
-          </button>
+
+        <div class="vinyl-bar__meta">
+          <span class="vinyl-bar__tag" id="vinylZoneTag">К письму</span>
+          <span class="vinyl-bar__title" id="vinylTrackTitle">Пластинка I · Бумага и тишина</span>
         </div>
       </div>
 
@@ -2710,7 +2781,7 @@
           const vinylTrackTitle = document.getElementById("vinylTrackTitle");
           const vinylSoundBtn = document.getElementById("vinylSoundBtn");
           const vinylBtnLabel = document.getElementById("vinylBtnLabel");
-          const pills = Array.from(document.querySelectorAll(".vinyl-pill"));
+          const covers = Array.from(document.querySelectorAll(".record-cover"));
 
           if (!vinylBar || !turntableBtn || !vinylSoundBtn) return;
 
@@ -2902,10 +2973,10 @@
               ? RECORDS[recommendedId].zoneLabel
               : `Сейчас здесь: ${RECORDS[recommendedId].zoneLabel.replace(/^Для |^К /, "")}`;
 
-            pills.forEach((pill) => {
-              const id = pill.dataset.record;
-              pill.classList.toggle("is-active", id === activeId);
-              pill.classList.toggle("is-recommended", id === recommendedId);
+            covers.forEach((cover) => {
+              const id = cover.dataset.record;
+              cover.classList.toggle("is-active", id === activeId);
+              cover.classList.toggle("is-recommended", id === recommendedId);
             });
           }
 
@@ -2982,9 +3053,13 @@
 
           turntableBtn.addEventListener("click", togglePlay);
           vinylSoundBtn.addEventListener("click", togglePlay);
-          pills.forEach((pill) => {
-            pill.addEventListener("click", () => {
-              const targetId = pill.dataset.record;
+          covers.forEach((cover) => {
+            cover.addEventListener("click", () => {
+              const targetId = cover.dataset.record;
+              if (targetId === activeId && isPlaying) {
+                stopPlayback();
+                return;
+              }
               manualOverride = targetId !== recommendedId;
               selectRecord(targetId, true);
               if (!isPlaying) {
