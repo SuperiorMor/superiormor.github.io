@@ -9,7 +9,32 @@
       if ("scrollRestoration" in history) {
         history.scrollRestoration = "manual";
       }
-      window.scrollTo(0, 0);
+      (function () {
+        var nav =
+          window.performance &&
+          performance.getEntriesByType &&
+          performance.getEntriesByType("navigation")[0];
+        var isReload = nav && nav.type === "reload";
+        var hasReturnFlag = false;
+        try {
+          hasReturnFlag = sessionStorage.getItem("sm_return_active") === "1";
+          if (
+            !hasReturnFlag &&
+            nav &&
+            nav.type === "back_forward" &&
+            sessionStorage.getItem("sm_return_state")
+          ) {
+            hasReturnFlag = true;
+          }
+        } catch (_e) {}
+        if (!isReload && hasReturnFlag) {
+          window.__smSkipHero = true;
+          document.documentElement.classList.remove("is-locked");
+          document.documentElement.classList.add("is-returning");
+        } else {
+          window.scrollTo(0, 0);
+        }
+      })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -66,6 +91,26 @@
         overflow: hidden;
         height: 100dvh;
         overscroll-behavior: none;
+      }
+
+      html.is-returning,
+      html.is-returning body {
+        overflow: visible;
+        height: auto;
+        overscroll-behavior: auto;
+      }
+
+      html.is-returning .hero,
+      html.is-returning .hero-overlay {
+        display: none !important;
+      }
+
+      html.is-returning .top-bar {
+        background: var(--aged-parchment);
+      }
+
+      html.is-returning .top-bar__brand {
+        opacity: 1 !important;
       }
 
       body {
@@ -425,6 +470,11 @@
 
       .intro-section.is-burned + .unison-section {
         margin-top: clamp(24px, 3.2vw, 48px);
+      }
+
+      .unison-section.is-first-block {
+        margin-top: 0;
+        padding-top: calc(var(--header-h) + clamp(32px, 4.2vh, 56px));
       }
 
       .unison-banner {
@@ -845,7 +895,7 @@
         </div>
       </section>
 
-      <section class="unison-section" aria-label="Unison">
+      <section class="unison-section" id="unisonSection" aria-label="Unison">
         <a class="unison-banner" href="/unison/">
           <img
             class="unison-banner__bg"
@@ -960,6 +1010,10 @@
         // Scroll lock, one-way Hero retirement & monotonic dispersion state
         let isScrollLocked = true;
         let heroDone = false;
+        let retiredBgOffset = 0;
+        let letterBurned = false;
+        let introSettled = false;
+        let introRetired = false;
         let lastTouchY = 0;
         let currentScrollY = 0;
         let peakScrollY = 0;
@@ -1108,7 +1162,8 @@
           const extraScroll = Math.max(0, rawY - heroScrollRange);
 
           // Compensate body paper background for removed hero height so the texture continues seamlessly
-          document.body.style.backgroundPosition = `0px ${-heroHeight}px`;
+          retiredBgOffset = heroHeight;
+          document.body.style.backgroundPosition = `0px ${-retiredBgOffset}px`;
           heroEl.style.display = "none";
           window.scrollTo({ top: extraScroll, behavior: "instant" });
           currentScrollY = extraScroll;
@@ -1566,6 +1621,8 @@
                 rafId = window.requestAnimationFrame(tickAnimation);
               }
             }
+          } else if (introSettled && !introRetired) {
+            retireBurnedIntro();
           }
 
           updateUI(currentScrollY);
@@ -1815,6 +1872,34 @@
           });
         }
 
+        function retireBurnedIntro() {
+          if (introRetired || !introSettled) return;
+          const introSection = document.getElementById("introSection");
+          const unisonSection = document.getElementById("unisonSection");
+          if (!introSection || !unisonSection) return;
+
+          const headerH =
+            parseFloat(
+              getComputedStyle(document.documentElement).getPropertyValue("--header-h")
+            ) || 64;
+          const rect = introSection.getBoundingClientRect();
+          if (rect.bottom > headerH + 4) return;
+
+          introRetired = true;
+          const curY = window.scrollY || window.pageYOffset || 0;
+          const unisonBefore = unisonSection.getBoundingClientRect().top;
+
+          introSection.style.display = "none";
+          unisonSection.classList.add("is-first-block");
+
+          const unisonAfter = unisonSection.getBoundingClientRect().top;
+          const newScrollY = Math.max(0, Math.round(curY + (unisonAfter - unisonBefore)));
+          retiredBgOffset += curY - newScrollY;
+          document.body.style.backgroundPosition = `0px ${-retiredBgOffset}px`;
+          window.scrollTo({ top: newScrollY, behavior: "instant" });
+          currentScrollY = newScrollY;
+        }
+
         function initLetterBurn() {
           const introSection = document.getElementById("introSection");
           const letterStage = document.getElementById("letterStage");
@@ -1833,6 +1918,7 @@
           let burning = false;
 
           function collapseLetter() {
+            letterBurned = true;
             const stageRect = letterStage.getBoundingClientRect();
             const noteRect = letterUnderneath
               ? letterUnderneath.getBoundingClientRect()
@@ -1852,6 +1938,8 @@
               paperScrap.style.display = "none";
               letterStage.classList.add("is-settled");
               letterStage.style.height = "";
+              introSettled = true;
+              retireBurnedIntro();
             }, 740);
           }
 
@@ -2110,7 +2198,99 @@
           });
         }
 
+        function saveReturnState() {
+          if (!heroDone) return;
+          try {
+            sessionStorage.setItem(
+              "sm_return_state",
+              JSON.stringify({
+                scrollY: window.scrollY || window.pageYOffset || 0,
+                letterBurned,
+                introRetired,
+                bgOffset: retiredBgOffset,
+              })
+            );
+          } catch (_e) {}
+        }
+
         function init() {
+          if (window.__smSkipHero) {
+            let state = null;
+            try {
+              sessionStorage.removeItem("sm_return_active");
+              const raw = sessionStorage.getItem("sm_return_state");
+              if (raw) state = JSON.parse(raw);
+            } catch (_e) {}
+
+            heroDone = true;
+            isScrollLocked = false;
+            fitHeroRange();
+            htmlEl.classList.remove("is-locked");
+            document.body.classList.remove("is-locked");
+            document.body.classList.add("is-unlocked");
+            heroOverlay.style.display = "none";
+            heroEl.style.display = "none";
+
+            if (!reducedMotion) {
+              initTopBarCanvas();
+              renderTopBarSand(heroScrollRange);
+            } else {
+              topBar.style.background = "rgb(229, 211, 180)";
+              topBarBrand.style.opacity = "1";
+            }
+            topBar.style.pointerEvents = "auto";
+            topBar.setAttribute("aria-hidden", "false");
+
+            const introSection = document.getElementById("introSection");
+            const unisonSection = document.getElementById("unisonSection");
+            const letterStage = document.getElementById("letterStage");
+            const paperScrap = document.getElementById("paperScrap");
+            const letterDontPress = document.getElementById("letterDontPress");
+
+            if (state) {
+              if (state.introRetired && introSection && unisonSection) {
+                letterBurned = true;
+                introSettled = true;
+                introRetired = true;
+                introSection.style.display = "none";
+                unisonSection.classList.add("is-first-block");
+              } else if (state.letterBurned && introSection && letterStage && paperScrap) {
+                letterBurned = true;
+                introSettled = true;
+                introSection.classList.add("is-burned");
+                if (letterDontPress) letterDontPress.style.display = "none";
+                paperScrap.style.display = "none";
+                letterStage.classList.add("is-settled");
+              }
+              retiredBgOffset = Number(state.bgOffset) || heroScrollRange;
+              document.body.style.backgroundPosition = `0px ${-retiredBgOffset}px`;
+              htmlEl.classList.remove("is-returning");
+              const targetY = Number(state.scrollY) || 0;
+              window.scrollTo({ top: targetY, behavior: "instant" });
+              currentScrollY = targetY;
+            } else {
+              retiredBgOffset = heroScrollRange;
+              document.body.style.backgroundPosition = `0px ${-retiredBgOffset}px`;
+              htmlEl.classList.remove("is-returning");
+              let src = null;
+              try {
+                src = sessionStorage.getItem("sm_return_source");
+                sessionStorage.removeItem("sm_return_source");
+              } catch (_e) {}
+              if (src === "crimea") {
+                const cr = document.querySelector(".crimea-section");
+                if (cr) cr.scrollIntoView({ behavior: "instant" });
+              } else if (src === "unison" && unisonSection) {
+                unisonSection.scrollIntoView({ behavior: "instant" });
+              } else {
+                window.scrollTo(0, 0);
+              }
+            }
+
+            initLetterBurn();
+            return;
+          }
+
           window.scrollTo(0, 0);
           fitHeroRange();
           currentScrollY = 0;
@@ -2120,6 +2300,7 @@
           if (reducedMotion) {
             wordmark.classList.add("is-revealed");
             setupHeroVideo();
+            initLetterBurn();
             return;
           }
 
@@ -2140,6 +2321,11 @@
           initLetterBurn();
         }
 
+        document.querySelectorAll(".unison-banner, .crimea-collage").forEach((el) => {
+          el.addEventListener("click", saveReturnState);
+        });
+        window.addEventListener("pagehide", saveReturnState);
+
         topBarBrand.addEventListener("click", (e) => {
           e.preventDefault();
           window.scrollTo({ top: 0, behavior: "smooth" });
@@ -2147,7 +2333,7 @@
         window.addEventListener("scroll", onScroll, { passive: true });
         window.addEventListener("resize", handleResize, { passive: true });
         window.addEventListener("pageshow", (e) => {
-          if (e.persisted) {
+          if (e.persisted && !heroDone) {
             window.scrollTo(0, 0);
           }
         });

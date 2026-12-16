@@ -855,6 +855,15 @@
           }
         }
 
+        document.querySelectorAll(".top-bar__back, .top-bar__brand").forEach((el) => {
+          el.addEventListener("click", () => {
+            try {
+              sessionStorage.setItem("sm_return_active", "1");
+              sessionStorage.setItem("sm_return_source", "unison");
+            } catch (_e) {}
+          });
+        });
+
         window.addEventListener("scroll", updateProgress, { passive: true });
         updateProgress();
       })();
