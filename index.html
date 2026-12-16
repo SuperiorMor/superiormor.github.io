@@ -1343,11 +1343,11 @@
             type="button"
             class="record-cover is-active is-recommended"
             data-record="letter"
-            aria-label="Пластинка I — Письмо"
+            aria-label="Пластинка I — SUPERIOR·MOR · Дарят сны"
           >
             <span class="record-cover__disc" aria-hidden="true"></span>
             <span class="record-cover__art">
-              <img src="/assets/paper-sheet.webp" alt="Обложка пластинки Письмо" />
+              <img src="/assets/covers/daryat-sny.jpg" alt="Обложка пластинки SUPERIOR·MOR — Дарят сны" />
             </span>
             <span class="record-cover__badge" aria-hidden="true"></span>
           </button>
@@ -1385,7 +1385,7 @@
 
         <div class="vinyl-bar__meta">
           <span class="vinyl-bar__tag" id="vinylZoneTag">К письму</span>
-          <span class="vinyl-bar__title" id="vinylTrackTitle">Пластинка I · Бумага и тишина</span>
+          <span class="vinyl-bar__title" id="vinylTrackTitle">SUPERIOR·MOR · Дарят сны</span>
         </div>
       </div>
 
@@ -2789,10 +2789,10 @@
           const RECORDS = {
             letter: {
               id: "letter",
-              title: "Пластинка I · Бумага и тишина",
+              title: "SUPERIOR·MOR · Дарят сны",
               zoneLabel: "К письму",
-              labelColor: "#e5d3b4",
-              audioSrc: "",
+              labelColor: "#1d5a53",
+              audioSrc: "/assets/audio/daryat-sny.mp3",
               chords: [
                 [174.61, 220.0, 261.63, 329.63], // Fmaj7
                 [146.83, 220.0, 261.63, 329.63], // Dm9
@@ -2825,6 +2825,7 @@
           const htmlAudio = new Audio();
           htmlAudio.loop = true;
           htmlAudio.preload = "none";
+          htmlAudio.volume = 0.58;
 
           let barRevealed = false;
           let isPlaying = false;
@@ -2954,8 +2955,9 @@
 
             if (track.audioSrc) {
               stopProcedural();
-              if (!htmlAudio.src.endsWith(track.audioSrc)) {
-                htmlAudio.src = track.audioSrc;
+              const resolvedSrc = new URL(track.audioSrc, window.location.href).href;
+              if (htmlAudio.src !== resolvedSrc) {
+                htmlAudio.src = resolvedSrc;
               }
               htmlAudio.play().catch(() => {});
             } else {
