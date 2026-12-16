@@ -505,7 +505,9 @@
       }
 
       .unison-banner:hover .unison-banner__bg,
-      .unison-banner:focus-visible .unison-banner__bg {
+      .unison-banner:focus-visible .unison-banner__bg,
+      .unison-banner:hover > canvas,
+      .unison-banner:focus-visible > canvas {
         transform: scale(1.022);
       }
 
@@ -513,6 +515,7 @@
         content: "";
         position: absolute;
         inset: 0;
+        z-index: 2;
         background: linear-gradient(
           90deg,
           rgba(22, 13, 11, 0.34) 0%,
@@ -524,7 +527,7 @@
 
       .unison-banner__content {
         position: relative;
-        z-index: 2;
+        z-index: 3;
         width: min(760px, 52%);
         padding: clamp(28px, 3.6vw, 64px) clamp(24px, 3.8vw, 68px);
       }
@@ -941,6 +944,7 @@
     </main>
 
     <script src="/assets/vinyl-bar.js"></script>
+    <script src="/assets/unison-banner-life.js" defer></script>
     <script>
       (() => {
         const htmlEl = document.documentElement;
