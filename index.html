@@ -585,7 +585,7 @@
         position: relative;
         z-index: 38;
         width: 100%;
-        padding-bottom: clamp(56px, 8vh, 108px);
+        padding-bottom: clamp(96px, 12vh, 148px);
       }
 
       .crimea-collage {
@@ -785,9 +785,338 @@
 
       @media (prefers-reduced-motion: reduce) {
         .hero-overlay,
-        .polaroid {
+        .polaroid,
+        .vinyl-bar,
+        .tonearm {
           transition: none !important;
           animation: none !important;
+        }
+        .vinyl-disc {
+          animation: none !important;
+        }
+      }
+
+      /* -----------------------------------------
+         Bottom Vinyl Turntable Bar
+         ----------------------------------------- */
+      .vinyl-bar {
+        position: fixed;
+        left: 50%;
+        bottom: clamp(12px, 2vw, 22px);
+        transform: translate3d(-50%, calc(100% + 44px), 0);
+        z-index: 55;
+        width: min(740px, calc(100vw - 24px));
+        padding: 9px 14px 9px 10px;
+        border-radius: 16px;
+        background: rgba(17, 24, 28, 0.92);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid rgba(229, 211, 180, 0.16);
+        box-shadow:
+          0 22px 48px rgba(0, 0, 0, 0.62),
+          inset 0 1px 0 rgba(229, 211, 180, 0.08);
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: clamp(10px, 1.6vw, 18px);
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          transform 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 0.52s ease;
+      }
+
+      .vinyl-bar.is-visible {
+        transform: translate3d(-50%, 0, 0);
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      /* Mini Vinyl Turntable */
+      .turntable {
+        position: relative;
+        width: 58px;
+        height: 58px;
+        border-radius: 11px;
+        background: radial-gradient(circle at 46% 52%, #243037 0%, #12181c 88%);
+        border: 1px solid rgba(229, 211, 180, 0.14);
+        box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        padding: 0;
+      }
+
+      .turntable__led {
+        position: absolute;
+        left: 5px;
+        bottom: 5px;
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: rgba(229, 211, 180, 0.2);
+        transition: background-color 0.3s ease, box-shadow 0.3s ease;
+      }
+
+      .vinyl-bar.is-playing .turntable__led {
+        background: #ffb85c;
+        box-shadow: 0 0 8px rgba(255, 184, 92, 0.9);
+      }
+
+      .vinyl-disc {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        position: relative;
+        background:
+          conic-gradient(
+            from 25deg,
+            rgba(255, 255, 255, 0.08) 0deg 35deg,
+            transparent 65deg 185deg,
+            rgba(255, 255, 255, 0.07) 210deg 245deg,
+            transparent 275deg 360deg
+          ),
+          repeating-radial-gradient(
+            circle at center,
+            #111316 0px,
+            #111316 1.5px,
+            #1e2328 2px,
+            #111316 3px
+          );
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+        display: grid;
+        place-items: center;
+        animation: vinylSpin 2.8s linear infinite;
+        animation-play-state: paused;
+        transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
+      }
+
+      .vinyl-bar.is-playing .vinyl-disc {
+        animation-play-state: running;
+      }
+
+      .turntable.is-swapping .vinyl-disc {
+        transform: scale(0.84) translateY(4px);
+        opacity: 0.45;
+      }
+
+      .vinyl-disc__label {
+        width: 19px;
+        height: 19px;
+        border-radius: 50%;
+        background: var(--vinyl-label, #e5d3b4);
+        border: 1.5px solid rgba(17, 24, 28, 0.55);
+        display: grid;
+        place-items: center;
+        transition: background-color 0.35s ease;
+      }
+
+      .vinyl-disc__spindle {
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: #1b252a;
+        box-shadow: 0 0 0 1px rgba(229, 211, 180, 0.45);
+      }
+
+      @keyframes vinylSpin {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* Pivoting Tonearm */
+      .tonearm {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        width: 24px;
+        height: 44px;
+        pointer-events: none;
+        transform-origin: 18px 8px;
+        transform: rotate(-26deg);
+        transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .vinyl-bar.is-playing .tonearm {
+        transform: rotate(3deg);
+      }
+
+      /* Track Meta + Record Pills */
+      .vinyl-bar__meta {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .vinyl-bar__top {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .vinyl-bar__tag {
+        flex-shrink: 0;
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--vintage-ochre);
+      }
+
+      .vinyl-bar__title {
+        font-family: var(--font-display);
+        font-size: clamp(1rem, 1.3vw, 1.18rem);
+        font-weight: 600;
+        color: var(--aged-parchment);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .vinyl-pills {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .vinyl-pill {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        border: 1px solid rgba(229, 211, 180, 0.16);
+        background: rgba(229, 211, 180, 0.04);
+        color: var(--aged-parchment-70);
+        font-family: var(--font-sans);
+        font-size: 11px;
+        font-weight: 500;
+        cursor: pointer;
+        transition:
+          border-color 0.22s ease,
+          background-color 0.22s ease,
+          color 0.22s ease;
+      }
+
+      .vinyl-pill:hover,
+      .vinyl-pill:focus-visible {
+        border-color: rgba(229, 211, 180, 0.4);
+        color: var(--aged-parchment);
+      }
+
+      .vinyl-pill.is-active {
+        background: rgba(229, 211, 180, 0.14);
+        border-color: var(--aged-parchment);
+        color: var(--aged-parchment);
+      }
+
+      .vinyl-pill__dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--vintage-ochre);
+        display: none;
+      }
+
+      .vinyl-pill.is-recommended .vinyl-pill__dot {
+        display: inline-block;
+      }
+
+      /* Sound / Play Button */
+      .vinyl-sound-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 44px;
+        padding: 0 16px;
+        border-radius: 999px;
+        border: 1px solid rgba(229, 211, 180, 0.28);
+        background: rgba(229, 211, 180, 0.09);
+        color: var(--aged-parchment);
+        font-family: var(--font-sans);
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition:
+          background-color 0.25s ease,
+          color 0.25s ease,
+          border-color 0.25s ease,
+          transform 0.2s ease;
+      }
+
+      .vinyl-sound-btn:hover,
+      .vinyl-sound-btn:focus-visible {
+        border-color: var(--aged-parchment);
+        background: rgba(229, 211, 180, 0.16);
+      }
+
+      .vinyl-bar.is-playing .vinyl-sound-btn {
+        background: var(--aged-parchment);
+        border-color: var(--aged-parchment);
+        color: var(--deep-ink);
+      }
+
+      .vinyl-sound-btn__bars {
+        display: none;
+        align-items: flex-end;
+        gap: 2px;
+        height: 12px;
+      }
+
+      .vinyl-bar.is-playing .vinyl-sound-btn__bars {
+        display: inline-flex;
+      }
+
+      .vinyl-bar.is-playing .vinyl-sound-btn__icon {
+        display: none;
+      }
+
+      .vinyl-sound-btn__bars span {
+        width: 2px;
+        border-radius: 1px;
+        background: currentColor;
+        animation: eqPulse 0.9s ease-in-out infinite;
+      }
+
+      .vinyl-sound-btn__bars span:nth-child(1) { height: 5px; animation-delay: 0s; }
+      .vinyl-sound-btn__bars span:nth-child(2) { height: 11px; animation-delay: 0.2s; }
+      .vinyl-sound-btn__bars span:nth-child(3) { height: 7px; animation-delay: 0.4s; }
+
+      @keyframes eqPulse {
+        0%, 100% { transform: scaleY(0.45); }
+        50% { transform: scaleY(1); }
+      }
+
+      @media (max-width: 600px) {
+        .vinyl-bar {
+          padding: 8px 10px 8px 8px;
+          gap: 10px;
+        }
+
+        .vinyl-bar__tag {
+          display: none;
+        }
+
+        .vinyl-sound-btn__label {
+          display: none;
+        }
+
+        .vinyl-sound-btn {
+          width: 44px;
+          padding: 0;
+          justify-content: center;
         }
       }
     </style>
@@ -939,6 +1268,69 @@
       </section>
     </main>
 
+    <!-- Bottom Vinyl Turntable Music Bar -->
+    <aside class="vinyl-bar" id="vinylBar" aria-label="Виниловый проигрыватель" aria-hidden="true">
+      <button
+        type="button"
+        class="turntable"
+        id="turntableBtn"
+        aria-label="Запустить или остановить пластинку"
+      >
+        <div class="vinyl-disc" id="vinylDisc">
+          <div class="vinyl-disc__label">
+            <span class="vinyl-disc__spindle"></span>
+          </div>
+        </div>
+        <svg class="tonearm" viewBox="0 0 24 44" aria-hidden="true">
+          <circle cx="18" cy="8" r="4" fill="#c8934a" />
+          <circle cx="18" cy="8" r="1.5" fill="#1b252a" />
+          <path
+            d="M18 11 L15.5 31 L10 38"
+            fill="none"
+            stroke="#e5d3b4"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <rect x="7.5" y="36.5" width="4.5" height="5.5" rx="1" transform="rotate(28 9.7 39)" fill="#c8934a" />
+        </svg>
+        <span class="turntable__led" aria-hidden="true"></span>
+      </button>
+
+      <div class="vinyl-bar__meta">
+        <div class="vinyl-bar__top">
+          <span class="vinyl-bar__tag" id="vinylZoneTag">К этому месту</span>
+          <span class="vinyl-bar__title" id="vinylTrackTitle">Пластинка I · Бумага и тишина</span>
+        </div>
+        <div class="vinyl-pills" role="group" aria-label="Выбор пластинки">
+          <button type="button" class="vinyl-pill is-active is-recommended" data-record="letter">
+            <span class="vinyl-pill__dot" aria-hidden="true"></span>
+            <span>Письмо</span>
+          </button>
+          <button type="button" class="vinyl-pill" data-record="unison">
+            <span class="vinyl-pill__dot" aria-hidden="true"></span>
+            <span>Унисон</span>
+          </button>
+          <button type="button" class="vinyl-pill" data-record="crimea">
+            <span class="vinyl-pill__dot" aria-hidden="true"></span>
+            <span>Крым</span>
+          </button>
+        </div>
+      </div>
+
+      <button type="button" class="vinyl-sound-btn" id="vinylSoundBtn" aria-label="Включить звук">
+        <svg class="vinyl-sound-btn__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <span class="vinyl-sound-btn__bars" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
+        <span class="vinyl-sound-btn__label" id="vinylBtnLabel">Звук</span>
+      </button>
+    </aside>
+
     <script>
       (() => {
         const htmlEl = document.documentElement;
@@ -1080,6 +1472,7 @@
         let smoothCurrentY = 0;
         let smoothScrollRaf = null;
         let smoothLastTs = 0;
+        let vinylBarApi = null;
 
         function getMaxScroll() {
           return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
@@ -1714,6 +2107,10 @@
             retireBurnedIntro();
           }
 
+          if (vinylBarApi) {
+            vinylBarApi.onScrollUpdate(currentScrollY);
+          }
+
           updateUI(currentScrollY);
         }
 
@@ -2305,6 +2702,303 @@
           });
         }
 
+        function initVinylBar() {
+          const vinylBar = document.getElementById("vinylBar");
+          const turntableBtn = document.getElementById("turntableBtn");
+          const vinylDisc = document.getElementById("vinylDisc");
+          const vinylZoneTag = document.getElementById("vinylZoneTag");
+          const vinylTrackTitle = document.getElementById("vinylTrackTitle");
+          const vinylSoundBtn = document.getElementById("vinylSoundBtn");
+          const vinylBtnLabel = document.getElementById("vinylBtnLabel");
+          const pills = Array.from(document.querySelectorAll(".vinyl-pill"));
+
+          if (!vinylBar || !turntableBtn || !vinylSoundBtn) return;
+
+          // Configure tracks per page section. Drop real `.mp3` / `.wav` paths into `audioSrc` anytime.
+          const RECORDS = {
+            letter: {
+              id: "letter",
+              title: "Пластинка I · Бумага и тишина",
+              zoneLabel: "К письму",
+              labelColor: "#e5d3b4",
+              audioSrc: "",
+              chords: [
+                [174.61, 220.0, 261.63, 329.63], // Fmaj7
+                [146.83, 220.0, 261.63, 329.63], // Dm9
+              ],
+            },
+            unison: {
+              id: "unison",
+              title: "Пластинка II · Саундтрек Unison",
+              zoneLabel: "Для «Unison»",
+              labelColor: "#9c3e34",
+              audioSrc: "",
+              chords: [
+                [110.0, 164.81, 246.94, 261.63], // Am9
+                [98.0, 146.83, 220.0, 261.63],   // G6sus2
+              ],
+            },
+            crimea: {
+              id: "crimea",
+              title: "Пластинка III · Крымский октябрь",
+              zoneLabel: "Для «Крыма»",
+              labelColor: "#c8934a",
+              audioSrc: "",
+              chords: [
+                [130.81, 196.0, 246.94, 293.66], // Cmaj9
+                [164.81, 196.0, 246.94, 293.66], // Em7
+              ],
+            },
+          };
+
+          const htmlAudio = new Audio();
+          htmlAudio.loop = true;
+          htmlAudio.preload = "none";
+
+          let barRevealed = false;
+          let isPlaying = false;
+          let activeId = "letter";
+          let recommendedId = "letter";
+          let manualOverride = false;
+          let swapTimer = null;
+
+          // Warm procedural Web Audio turntable fallback (when `audioSrc` is empty)
+          let ac = null;
+          let masterGain = null;
+          let crackleSrc = null;
+          let chordTimer = null;
+          let chordStep = 0;
+
+          function ensureAudioContext() {
+            if (ac) return;
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            ac = new Ctx();
+            masterGain = ac.createGain();
+            masterGain.gain.setValueAtTime(0.0001, ac.currentTime);
+            masterGain.connect(ac.destination);
+          }
+
+          function stopProcedural() {
+            if (chordTimer) {
+              window.clearInterval(chordTimer);
+              chordTimer = null;
+            }
+            if (crackleSrc) {
+              try {
+                crackleSrc.stop();
+              } catch (_e) {}
+              crackleSrc = null;
+            }
+          }
+
+          function playChord(freqs) {
+            if (!ac || !masterGain || !isPlaying) return;
+            const now = ac.currentTime;
+            const lp = ac.createBiquadFilter();
+            lp.type = "lowpass";
+            lp.frequency.setValueAtTime(560, now);
+
+            const chordGain = ac.createGain();
+            chordGain.gain.setValueAtTime(0.0001, now);
+            chordGain.gain.linearRampToValueAtTime(0.085, now + 0.9);
+            chordGain.gain.exponentialRampToValueAtTime(0.001, now + 4.4);
+
+            lp.connect(chordGain);
+            chordGain.connect(masterGain);
+
+            freqs.forEach((f, idx) => {
+              const osc = ac.createOscillator();
+              osc.type = idx % 2 === 0 ? "triangle" : "sine";
+              osc.frequency.setValueAtTime(f * (1 + (Math.random() - 0.5) * 0.003), now);
+              osc.connect(lp);
+              osc.start(now);
+              osc.stop(now + 4.5);
+            });
+          }
+
+          function startProcedural(track) {
+            ensureAudioContext();
+            if (!ac || !masterGain) return;
+            if (ac.state === "suspended") ac.resume();
+            stopProcedural();
+
+            // Soft vintage vinyl surface crackle buffer
+            const len = ac.sampleRate * 2;
+            const buf = ac.createBuffer(1, len, ac.sampleRate);
+            const ch = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) {
+              const r = Math.random();
+              ch[i] = r > 0.9965 ? (Math.random() * 2 - 1) * 0.28 : (Math.random() * 2 - 1) * 0.012;
+            }
+            const bp = ac.createBiquadFilter();
+            bp.type = "bandpass";
+            bp.frequency.value = 1500;
+            bp.Q.value = 0.8;
+
+            const cGain = ac.createGain();
+            cGain.gain.value = 0.065;
+
+            crackleSrc = ac.createBufferSource();
+            crackleSrc.buffer = buf;
+            crackleSrc.loop = true;
+            crackleSrc.connect(bp);
+            bp.connect(cGain);
+            cGain.connect(masterGain);
+            crackleSrc.start();
+
+            chordStep = 0;
+            playChord(track.chords[0]);
+            chordTimer = window.setInterval(() => {
+              if (!isPlaying) return;
+              chordStep = (chordStep + 1) % track.chords.length;
+              playChord(track.chords[chordStep]);
+            }, 3800);
+
+            masterGain.gain.cancelScheduledValues(ac.currentTime);
+            masterGain.gain.setTargetAtTime(0.85, ac.currentTime, 0.25);
+          }
+
+          function stopPlayback() {
+            isPlaying = false;
+            vinylBar.classList.remove("is-playing");
+            vinylSoundBtn.setAttribute("aria-label", "Включить звук");
+            vinylBtnLabel.textContent = "Звук";
+            htmlAudio.pause();
+            if (ac && masterGain) {
+              masterGain.gain.cancelScheduledValues(ac.currentTime);
+              masterGain.gain.setTargetAtTime(0.0001, ac.currentTime, 0.14);
+            }
+            window.setTimeout(() => {
+              if (!isPlaying) stopProcedural();
+            }, 260);
+          }
+
+          function startPlayback() {
+            const track = RECORDS[activeId] || RECORDS.letter;
+            isPlaying = true;
+            vinylBar.classList.add("is-playing");
+            vinylSoundBtn.setAttribute("aria-label", "Выключить звук");
+            vinylBtnLabel.textContent = "Пауза";
+
+            if (track.audioSrc) {
+              stopProcedural();
+              if (!htmlAudio.src.endsWith(track.audioSrc)) {
+                htmlAudio.src = track.audioSrc;
+              }
+              htmlAudio.play().catch(() => {});
+            } else {
+              htmlAudio.pause();
+              startProcedural(track);
+            }
+          }
+
+          function updateUIState() {
+            const track = RECORDS[activeId] || RECORDS.letter;
+            const isMatchingZone = activeId === recommendedId;
+            vinylDisc.style.setProperty("--vinyl-label", track.labelColor);
+            vinylTrackTitle.textContent = track.title;
+            vinylZoneTag.textContent = isMatchingZone
+              ? RECORDS[recommendedId].zoneLabel
+              : `Сейчас здесь: ${RECORDS[recommendedId].zoneLabel.replace(/^Для |^К /, "")}`;
+
+            pills.forEach((pill) => {
+              const id = pill.dataset.record;
+              pill.classList.toggle("is-active", id === activeId);
+              pill.classList.toggle("is-recommended", id === recommendedId);
+            });
+          }
+
+          function selectRecord(id, animateSwap) {
+            if (!RECORDS[id] || id === activeId) {
+              updateUIState();
+              return;
+            }
+            activeId = id;
+            if (animateSwap) {
+              turntableBtn.classList.add("is-swapping");
+              window.clearTimeout(swapTimer);
+              swapTimer = window.setTimeout(() => {
+                turntableBtn.classList.remove("is-swapping");
+                updateUIState();
+              }, 220);
+            } else {
+              updateUIState();
+            }
+
+            if (isPlaying) {
+              startPlayback();
+            }
+          }
+
+          function detectZone() {
+            if (!heroDone) return "letter";
+            const vh = window.innerHeight || 900;
+            const probeY = vh * 0.48;
+            const crimeaEl = document.querySelector(".crimea-section");
+            const unisonEl = document.getElementById("unisonSection");
+
+            if (crimeaEl) {
+              const cr = crimeaEl.getBoundingClientRect();
+              if (cr.top <= probeY && cr.bottom > 80) return "crimea";
+            }
+            if (unisonEl) {
+              const ur = unisonEl.getBoundingClientRect();
+              if (ur.top <= probeY && ur.bottom > 80) return "unison";
+            }
+            if (!introRetired) return "letter";
+            return "unison";
+          }
+
+          function reveal() {
+            if (barRevealed) return;
+            barRevealed = true;
+            vinylBar.classList.add("is-visible");
+            vinylBar.setAttribute("aria-hidden", "false");
+          }
+
+          function onScrollUpdate(y) {
+            if (!isScrollLocked && y > 2) {
+              reveal();
+            }
+            const nextZone = detectZone();
+            if (nextZone !== recommendedId) {
+              recommendedId = nextZone;
+              if (!manualOverride) {
+                selectRecord(recommendedId, true);
+              } else {
+                updateUIState();
+              }
+            }
+          }
+
+          function togglePlay() {
+            if (isPlaying) {
+              stopPlayback();
+            } else {
+              startPlayback();
+            }
+          }
+
+          turntableBtn.addEventListener("click", togglePlay);
+          vinylSoundBtn.addEventListener("click", togglePlay);
+          pills.forEach((pill) => {
+            pill.addEventListener("click", () => {
+              const targetId = pill.dataset.record;
+              manualOverride = targetId !== recommendedId;
+              selectRecord(targetId, true);
+              if (!isPlaying) {
+                startPlayback();
+              }
+            });
+          });
+
+          window.addEventListener("pagehide", stopPlayback);
+
+          updateUIState();
+          vinylBarApi = { reveal, onScrollUpdate };
+        }
+
         function saveReturnState() {
           if (!heroDone) return;
           try {
@@ -2400,6 +3094,11 @@
               window.addEventListener("wheel", onWheelSlow, { passive: false });
             }
             initLetterBurn();
+            initVinylBar();
+            if (vinylBarApi) {
+              vinylBarApi.reveal();
+              vinylBarApi.onScrollUpdate(window.scrollY || 0);
+            }
             return;
           }
 
@@ -2414,6 +3113,7 @@
             wordmark.classList.add("is-revealed");
             setupHeroVideo();
             initLetterBurn();
+            initVinylBar();
             return;
           }
 
@@ -2432,6 +3132,7 @@
 
           setupHeroVideo();
           initLetterBurn();
+          initVinylBar();
         }
 
         document.querySelectorAll(".unison-banner, .crimea-collage").forEach((el) => {
