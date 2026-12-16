@@ -19,15 +19,15 @@
   const DEFAULTS = {
     selector: 'a.unison-banner',
     debug: false,
-    ease: { in: 0.45, out: 0.75 },
+    ease: { in: 0.35, out: 0.65 },
     // Шлейфы дыма: [верх трубы, конец шлейфа] — откалиброваны под реальный /assets/unison-banner.jpg
     plumes: [
       [[2012, 146], [2295, 86]],
       [[2126, 204], [2335, 134]],
       [[2214, 246], [2350, 186]],
     ],
-    smoke: { amp: 24, scale: 6.2, speed: 0.9 },
-    water: { ampX: 30, ampY: 11, speed: 0.85 },
+    smoke: { amp: 58, scale: 5.2, speed: 1.25 },
+    water: { ampX: 68, ampY: 22, speed: 1.35 },
     windows: {
       // Полигоны реального расположения иллюминаторов корпуса и огней прогулочной палубы
       regions: [
@@ -35,7 +35,7 @@
         [[2025, 336], [2395, 386], [2395, 442], [2025, 396]],
       ],
       minLum: 148, minWarm: 32, minContrast: 18, maxArea: 260,
-      flickerShare: 0.72,
+      flickerShare: 0.78,
     },
   };
 
@@ -72,7 +72,7 @@ float fbm(vec2 p){
   return s/.9375;
 }
 
-// Дым: смещение сэмпла вдоль реальных шлейфов. У верхушки трубы и вне шлейфа смещение = 0.
+// Дым: ощутимое течение клубов вдоль реальных шлейфов 3 труб
 vec2 smoke(vec2 uv, out float m, out float shade){
   m = 0.; shade = 0.; vec2 off = vec2(0.);
   vec2 asp = vec2(uAspect,1.), p = uv*asp;
@@ -81,19 +81,20 @@ vec2 smoke(vec2 uv, out float m, out float shade){
     vec2 ba = b-a; float L = length(ba); vec2 d = ba/L;
     float h = clamp(dot(p-a,d)/L, 0., 1.);
     float dist = length(p - a - d*h*L);
-    float r = mix(.038,.084,h);
-    float mi = (1.-smoothstep(r*.42,r,dist)) * smoothstep(.04,.32,h) * (1.-smoothstep(.74,1.,h));
+    float r = mix(.038,.086,h);
+    float mi = (1.-smoothstep(r*.42,r,dist)) * smoothstep(.04,.30,h) * (1.-smoothstep(.74,1.,h));
     vec2 q = p*uSmokeScale - d*uT*uSmokeSpeed;
     vec2 n = vec2(fbm(q), fbm(q+vec2(5.2,1.3))) - .5;
-    vec2 v = n*2.1 + d*(.35 + .55*sin(h*12. - uT*2.2));
-    off += v*mi; m = max(m,mi); shade += n.x*mi;
+    vec2 v = n*2.2 + d*(.65 + .95*sin(h*9.5 - uT*2.8));
+    off += v*mi; m = max(m,mi);
+    shade += (n.x*1.1 + .35*sin(h*11. - uT*3.1))*mi;
   }
   float fr = (1.-smoothstep(.895,.925,uv.x)) * smoothstep(.06,.11,uv.y);
   m *= fr; shade *= fr;
   return off*fr*uSmokeAmp/uTex;
 }
 
-// Вода: ниже ватерлинии и перед носом; корпус и золотой орнамент в правом нижнем углу исключены.
+// Вода: живые бегущие гребни волн и бурун у форштевня; корпус и золотой угол не тронуты.
 vec2 water(vec2 uv, out float m, out float foam){
   float lineY = mix(.836,.772, clamp((uv.x-.614)/.314,0.,1.));
   float hull = smoothstep(.612,.622,uv.x) * (1.-smoothstep(lineY,lineY+.018,uv.y));
@@ -103,13 +104,13 @@ vec2 water(vec2 uv, out float m, out float foam){
   m = (1.-hull) * smoothstep(.730,.772,uv.y) * (1.-smoothstep(.945,.968,uv.y)) * (1.-smoothstep(.935,.965,uv.x)) * ornClear;
   vec2 p = uv*asp;
   vec2 dB = p - vec2(.606,.80)*asp;
-  float bowZone = exp(-dot(dB,dB)/.02);
-  float bow = 1. + 1.35*bowZone;
-  vec2 q = vec2(p.x*7.5 - uT*uWaterSpeed*2.1, p.y*32. + sin(p.x*9. - uT*1.6)*.22);
+  float bowZone = exp(-dot(dB,dB)/.024);
+  float bow = 1. + 1.8*bowZone;
+  vec2 q = vec2(p.x*5.2 - uT*uWaterSpeed*2.4, p.y*22. + sin(p.x*7. - uT*2.1)*.30);
   vec2 n = vec2(fbm(q), fbm(q+vec2(7.7,3.1))) - .5;
-  float surge = sin(p.x*22. - uT*3.1 + p.y*8.)*.5 + .5;
-  foam = m * (bowZone * surge * .85 + max(n.y, 0.) * .35);
-  return (n*2. + vec2(surge*.3 - .15, 0.))*uWater/uTex * bow * m;
+  float surge = sin(p.x*18. - uT*3.6 + p.y*9.)*.5 + .5;
+  foam = m * (bowZone * surge * 1.15 + max(n.y, 0.) * .55);
+  return (n*2.2 + vec2(surge*.45 - .22, sin(p.x*12. - uT*2.6)*.22))*uWater/uTex * bow * m;
 }
 
 void main(){
@@ -119,19 +120,19 @@ void main(){
   vec4 c = texture(uImg, uv + off);
 
   // Живая игра светотени в клубах дыма и солнечные блики на волнах / буруне
-  c.rgb *= 1. - uAmt * msShade * .18;
-  c.rgb += uAmt * mFoam * vec3(.98, .86, .68) * .14;
+  c.rgb *= 1. - uAmt * msShade * .36;
+  c.rgb += uAmt * mFoam * vec3(1., .90, .72) * .30;
 
-  // Отчётливое живое мерцание иллюминаторов
+  // Отчётливое живое мерцание иллюминаторов и палубных огней
   vec2 w = texture(uWin, uv).rg;
-  float wi = smoothstep(.08, .55, w.r), ph = w.g/max(w.r,.004);
-  float s1 = .5 + .5*sin(uT*(2.2+2.8*fract(ph*13.7)) + ph*40.);
-  float s2 = .5 + .5*sin(uT*(0.75+1.1*fract(ph*7.3)) + ph*91.);
-  float f = pow(s1 * (.55 + .45*s2), 1.35);
+  float wi = smoothstep(.04, .40, w.r), ph = w.g/max(w.r,.004);
+  float s1 = .5 + .5*sin(uT*(2.4+3.2*fract(ph*13.7)) + ph*40.);
+  float s2 = .5 + .5*sin(uT*(0.85+1.3*fract(ph*7.3)) + ph*91.);
+  float f = pow(s1 * (.5 + .5*s2), 1.25);
   float act = step(1.-uFlick, fract(ph*29.3));
-  float g = mix(1., mix(.18,1.95,f), act);
+  float g = mix(.9 + .18*sin(uT*1.3 + ph*17.), mix(.08,2.35,f), act);
   c.rgb *= 1. + uAmt*wi*(g-1.);
-  c.rgb += uAmt*wi*max(g-1.,0.)*vec3(1.,.72,.34)*.55;
+  c.rgb += uAmt*wi*pow(f,1.15)*act*vec3(1.,.76,.35)*.72;
 
   if(uDebug==1) c.rgb = mix(c.rgb, vec3(ms,wi,mw), .55*max(max(ms,wi),mw));
   o = vec4(c.rgb,1.);
@@ -216,8 +217,8 @@ void main(){
       }
       return dst;
     };
-    const Bb = filt(filt(filt(filt(B, true), true), false), false);
-    const Pb = filt(filt(filt(filt(P0, true), true), false), false);
+    const Bb = filt(filt(filt(filt(filt(B, true), true), true), false), false);
+    const Pb = filt(filt(filt(filt(filt(P0, true), true), true), false), false);
 
     const out = new Uint8Array(W * H * 2);
     for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
@@ -251,7 +252,7 @@ void main(){
       pointerEvents: 'none',
       opacity: '0',
       zIndex: '1',
-      transition: 'opacity .35s ease, transform .7s cubic-bezier(.22, 1, .36, 1)',
+      transition: 'opacity .35s ease',
     });
     canvas.setAttribute('aria-hidden', 'true');
     img.after(canvas);
