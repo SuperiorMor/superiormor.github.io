@@ -240,60 +240,6 @@
         display: block;
       }
 
-      .hero__meta {
-        width: 100%;
-        max-width: 1200px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 18px;
-        text-align: center;
-        opacity: 0;
-        transform: translateY(12px);
-        transition:
-          opacity 0.65s ease,
-          transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-      }
-
-      body.is-unlocked .hero__meta {
-        opacity: 1;
-        transform: translateY(0);
-      }
-
-      .hero__scroll {
-        display: inline-flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 10px;
-        color: var(--aged-parchment-70);
-        font-size: 11px;
-        letter-spacing: 0.24em;
-        text-transform: uppercase;
-      }
-
-      .hero__scroll-line {
-        width: 1px;
-        height: 36px;
-        background: linear-gradient(
-          to bottom,
-          var(--vintage-ochre),
-          rgba(229, 211, 180, 0)
-        );
-        animation: scrollPulse 2s ease-in-out infinite;
-      }
-
-      @keyframes scrollPulse {
-        0%,
-        100% {
-          opacity: 0.35;
-          transform: scaleY(0.85);
-        }
-        50% {
-          opacity: 1;
-          transform: scaleY(1);
-        }
-      }
-
       /* -----------------------------------------
          Below-the-Fold Sections
          ----------------------------------------- */
@@ -473,7 +419,7 @@
       .unison-section {
         z-index: 38;
         margin-top: clamp(44px, 5vw, 94px);
-        padding-bottom: clamp(64px, 8vh, 110px);
+        padding-bottom: clamp(44px, 6vh, 84px);
         transition: margin-top 0.72s cubic-bezier(0.22, 1, 0.36, 1);
       }
 
@@ -582,7 +528,164 @@
         outline-offset: 2px;
       }
 
+      /* -----------------------------------------
+         Full-Bleed Crimea Polaroid Collage Block
+         ----------------------------------------- */
+      .crimea-section {
+        position: relative;
+        z-index: 38;
+        width: 100%;
+        padding-bottom: clamp(56px, 8vh, 108px);
+      }
+
+      .crimea-collage {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: clamp(460px, 44vw, 660px);
+        overflow: hidden;
+        text-decoration: none;
+        color: var(--aged-parchment);
+      }
+
+      .crimea-collage::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        pointer-events: none;
+        background: linear-gradient(
+          180deg,
+          rgba(27, 37, 42, 0.45) 0%,
+          transparent 14%,
+          transparent 86%,
+          rgba(27, 37, 42, 0.52) 100%
+        );
+      }
+
+      .polaroid {
+        position: absolute;
+        width: clamp(128px, 12.2vw, 224px);
+        aspect-ratio: 526 / 640;
+        transform: translate3d(0, 0, 0) rotate(var(--rot, 0deg));
+        transform-origin: center center;
+        border-radius: 3px;
+        box-shadow:
+          0 16px 34px rgba(0, 0, 0, 0.56),
+          0 3px 10px rgba(0, 0, 0, 0.36);
+        transition:
+          transform 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+          box-shadow 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+        pointer-events: none;
+        will-change: transform;
+      }
+
+      .polaroid img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 2px;
+        user-select: none;
+      }
+
+      .crimea-collage:hover .polaroid,
+      .crimea-collage:focus-visible .polaroid {
+        transform: translate3d(var(--hx, 0px), var(--hy, 0px), 0)
+          rotate(calc(var(--rot, 0deg) + var(--hrot, 0deg))) scale(1.03);
+        box-shadow:
+          0 22px 42px rgba(0, 0, 0, 0.64),
+          0 6px 14px rgba(0, 0, 0, 0.4);
+      }
+
+      .polaroid--1  { left: -2.2%; top: 7%;   --rot: -11deg; --hx: -12px; --hy: -14px; --hrot: -4deg;  z-index: 2; }
+      .polaroid--2  { left: 7.5%;  top: -8%;  --rot: 9deg;   --hx: -6px;  --hy: -16px; --hrot: 3deg;   z-index: 3; }
+      .polaroid--3  { left: -1.5%; top: 48%;  --rot: 7deg;   --hx: -14px; --hy: 10px;  --hrot: 3deg;   z-index: 4; }
+      .polaroid--4  { left: 9.5%;  top: 54%;  --rot: -13deg; --hx: -8px;  --hy: 14px;  --hrot: -4deg;  z-index: 3; }
+      .polaroid--5  { left: 19%;   top: 13%;  --rot: -6deg;  --hx: -14px; --hy: -8px;  --hrot: -3deg;  z-index: 5; }
+      .polaroid--6  { left: 20.5%; top: 59%;  --rot: 11deg;  --hx: -10px; --hy: 14px;  --hrot: 3.5deg; z-index: 4; }
+
+      .polaroid--7  { left: 68.5%; top: 10%;  --rot: 8deg;   --hx: 14px;  --hy: -10px; --hrot: 3deg;   z-index: 5; }
+      .polaroid--8  { left: 67%;   top: 58%;  --rot: -9deg;  --hx: 10px;  --hy: 14px;  --hrot: -3.5deg; z-index: 4; }
+      .polaroid--9  { left: 79.5%; top: -6%;  --rot: -10deg; --hx: 8px;   --hy: -14px; --hrot: -3deg;  z-index: 3; }
+      .polaroid--10 { left: 89%;   top: 9%;   --rot: 13deg;  --hx: 14px;  --hy: -8px;  --hrot: 4deg;   z-index: 2; }
+      .polaroid--11 { left: 78.5%; top: 50%;  --rot: 6deg;   --hx: 12px;  --hy: 12px;  --hrot: 2.5deg; z-index: 4; }
+      .polaroid--12 { left: 88.5%; top: 46%;  --rot: -12deg; --hx: 16px;  --hy: 10px;  --hrot: -4deg;  z-index: 3; }
+
+      .crimea-collage__center {
+        position: relative;
+        z-index: 10;
+        text-align: center;
+        padding: clamp(24px, 3vw, 44px) clamp(28px, 4vw, 56px);
+        background: radial-gradient(
+          ellipse at center,
+          rgba(27, 37, 42, 0.88) 0%,
+          rgba(27, 37, 42, 0.62) 55%,
+          transparent 82%
+        );
+      }
+
+      .crimea-collage__kicker {
+        font-size: clamp(11px, 0.85vw, 14px);
+        font-weight: 500;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--vintage-ochre);
+        margin-bottom: clamp(8px, 1vw, 14px);
+      }
+
+      .crimea-collage__title {
+        font-family: var(--font-display);
+        font-size: clamp(2.4rem, 4.6vw, 4.8rem);
+        font-weight: 600;
+        line-height: 1.02;
+        letter-spacing: 0.04em;
+        color: var(--aged-parchment);
+        text-shadow: 0 4px 24px rgba(0, 0, 0, 0.65);
+        margin-bottom: clamp(12px, 1.4vw, 22px);
+      }
+
+      .crimea-collage__cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: clamp(12px, 0.9vw, 15px);
+        font-weight: 500;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--aged-parchment);
+        transition: color 0.25s ease, transform 0.25s ease;
+      }
+
+      .crimea-collage:hover .crimea-collage__cta,
+      .crimea-collage:focus-visible .crimea-collage__cta {
+        color: var(--vintage-ochre);
+        transform: translateX(4px);
+      }
+
+      .crimea-collage:focus-visible {
+        outline: 2px solid var(--vintage-ochre);
+        outline-offset: -2px;
+      }
+
       @media (max-width: 720px) {
+        .crimea-collage {
+          height: clamp(460px, 95vw, 560px);
+        }
+
+        .polaroid {
+          width: 112px;
+        }
+
+        .polaroid--5 { left: 26%; top: -4%; }
+        .polaroid--6 { left: 24%; top: 72%; }
+        .polaroid--7 { left: 56%; top: -6%; }
+        .polaroid--8 { left: 54%; top: 70%; }
+        .polaroid--2 { left: 4%; top: -6%; }
+        .polaroid--9 { left: 78%; top: -4%; }
+
         .paper-scrap {
           min-height: 150px;
           padding-bottom: 24px;
@@ -632,8 +735,7 @@
 
       @media (prefers-reduced-motion: reduce) {
         .hero-overlay,
-        .hero__meta,
-        .hero__scroll-line {
+        .polaroid {
           transition: none !important;
           animation: none !important;
         }
@@ -683,12 +785,6 @@
             preload="auto"
           ></video>
           <canvas class="hero-overlay__canvas" id="heroVideoCanvas"></canvas>
-        </div>
-        <div class="hero__meta" id="heroMeta">
-          <div class="hero__scroll">
-            <span>Scroll</span>
-            <span class="hero__scroll-line" aria-hidden="true"></span>
-          </div>
         </div>
       </section>
 
@@ -768,6 +864,29 @@
           </div>
         </a>
       </section>
+
+      <section class="crimea-section" aria-label="Крымский дневник">
+        <a class="crimea-collage" href="/crimea/">
+          <div class="polaroid polaroid--1"><img src="/assets/polaroids/p02.webp" width="526" height="640" alt="Керчь, 07.10.26" loading="lazy" /></div>
+          <div class="polaroid polaroid--2"><img src="/assets/polaroids/p01.webp" width="526" height="640" alt="Саки, 11.10.26" loading="lazy" /></div>
+          <div class="polaroid polaroid--3"><img src="/assets/polaroids/p08.webp" width="526" height="640" alt="Саки, 11.10.26" loading="lazy" /></div>
+          <div class="polaroid polaroid--4"><img src="/assets/polaroids/p06.webp" width="526" height="640" alt="Новофёдоровка, 12.10.26" loading="lazy" /></div>
+          <div class="polaroid polaroid--5"><img src="/assets/polaroids/p05.webp" width="526" height="640" alt="Саки, 11.10.26" loading="lazy" /></div>
+          <div class="polaroid polaroid--6"><img src="/assets/polaroids/p07.webp" width="526" height="640" alt="Саки, 16.10.26" loading="lazy" /></div>
+          <div class="polaroid polaroid--7"><img src="/assets/polaroids/p04.webp" width="526" height="640" alt="Севастополь, 18.10.26" loading="lazy" /></div>
+          <div class="polaroid polaroid--8"><img src="/assets/polaroids/p09.webp" width="526" height="640" alt="Саки, 17.10.26" loading="lazy" /></div>
+          <div class="polaroid polaroid--9"><img src="/assets/polaroids/p03.webp" width="526" height="640" alt="Севастополь, 18.10.26" loading="lazy" /></div>
+          <div class="polaroid polaroid--10"><img src="/assets/polaroids/p11.webp" width="526" height="640" alt="Саки, 11.10.26" loading="lazy" /></div>
+          <div class="polaroid polaroid--11"><img src="/assets/polaroids/p10.webp" width="526" height="640" alt="Саки, 11.10.26" loading="lazy" /></div>
+          <div class="polaroid polaroid--12"><img src="/assets/polaroids/p12.webp" width="526" height="640" alt="Саки, 11.10.26" loading="lazy" /></div>
+
+          <div class="crimea-collage__center">
+            <div class="crimea-collage__kicker">05 — 20 октября · 16 глав</div>
+            <h2 class="crimea-collage__title">Крымский Дневник</h2>
+            <span class="crimea-collage__cta">Открыть дневник →</span>
+          </div>
+        </a>
+      </section>
     </main>
 
     <script>
@@ -782,7 +901,6 @@
         const topBar = document.getElementById("topBar");
         const topBarCanvas = document.getElementById("topBarCanvas");
         const topBarBrand = document.getElementById("topBarBrand");
-        const heroMeta = document.getElementById("heroMeta");
         const dustCanvas = document.getElementById("dustCanvas");
 
         const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1383,7 +1501,6 @@
 
         function updateUI(camScrollPx) {
           if (heroDone) {
-            if (!isScrollLocked) heroMeta.style.opacity = "0";
             return;
           }
           const camP = clamp(camScrollPx / heroScrollRange, 0, 1);
@@ -1394,11 +1511,6 @@
             topBarBrand.style.opacity = barAlpha.toFixed(3);
             topBar.style.pointerEvents = barAlpha > 0.5 ? "auto" : "none";
             topBar.setAttribute("aria-hidden", barAlpha < 0.5 ? "true" : "false");
-          }
-
-          if (!isScrollLocked) {
-            const metaAlpha = clamp(1 - camP * 4.2, 0, 1);
-            heroMeta.style.opacity = metaAlpha.toFixed(3);
           }
         }
 
