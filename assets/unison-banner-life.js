@@ -26,16 +26,16 @@
       [[2126, 204], [2335, 134]],
       [[2214, 246], [2350, 186]],
     ],
-    smoke: { amp: 58, scale: 5.2, speed: 1.25 },
-    water: { ampX: 68, ampY: 22, speed: 1.35 },
+    smoke: { amp: 38, scale: 5.2, speed: 0.42 },
+    water: { ampX: 44, ampY: 14, speed: 0.36 },
     windows: {
       // Полигоны реального расположения иллюминаторов корпуса и огней прогулочной палубы
       regions: [
-        [[1595, 424], [2395, 444], [2395, 534], [1602, 578]],
-        [[2025, 336], [2395, 386], [2395, 442], [2025, 396]],
+        [[1600, 426], [2355, 444], [2355, 532], [1605, 576]],
+        [[2028, 344], [2345, 390], [2345, 438], [2028, 396]],
       ],
-      minLum: 148, minWarm: 32, minContrast: 18, maxArea: 260,
-      flickerShare: 0.78,
+      minLum: 170, minWarm: 40, minContrast: 24, maxArea: 140,
+      flickerShare: 0.48,
     },
   };
 
@@ -72,7 +72,7 @@ float fbm(vec2 p){
   return s/.9375;
 }
 
-// Дым: ощутимое течение клубов вдоль реальных шлейфов 3 труб
+// Дым: неспешное течение клубов вдоль реальных шлейфов 3 труб
 vec2 smoke(vec2 uv, out float m, out float shade){
   m = 0.; shade = 0.; vec2 off = vec2(0.);
   vec2 asp = vec2(uAspect,1.), p = uv*asp;
@@ -85,16 +85,16 @@ vec2 smoke(vec2 uv, out float m, out float shade){
     float mi = (1.-smoothstep(r*.42,r,dist)) * smoothstep(.04,.30,h) * (1.-smoothstep(.74,1.,h));
     vec2 q = p*uSmokeScale - d*uT*uSmokeSpeed;
     vec2 n = vec2(fbm(q), fbm(q+vec2(5.2,1.3))) - .5;
-    vec2 v = n*2.2 + d*(.65 + .95*sin(h*9.5 - uT*2.8));
+    vec2 v = n*2.1 + d*(.5 + .75*sin(h*8.0 - uT*1.1));
     off += v*mi; m = max(m,mi);
-    shade += (n.x*1.1 + .35*sin(h*11. - uT*3.1))*mi;
+    shade += (n.x*.9 + .25*sin(h*9.0 - uT*1.2))*mi;
   }
   float fr = (1.-smoothstep(.895,.925,uv.x)) * smoothstep(.06,.11,uv.y);
   m *= fr; shade *= fr;
   return off*fr*uSmokeAmp/uTex;
 }
 
-// Вода: живые бегущие гребни волн и бурун у форштевня; корпус и золотой угол не тронуты.
+// Вода: тяжёлые плавные гребни волн и бурун у форштевня; корпус и золотой угол не тронуты.
 vec2 water(vec2 uv, out float m, out float foam){
   float lineY = mix(.836,.772, clamp((uv.x-.614)/.314,0.,1.));
   float hull = smoothstep(.612,.622,uv.x) * (1.-smoothstep(lineY,lineY+.018,uv.y));
@@ -105,12 +105,12 @@ vec2 water(vec2 uv, out float m, out float foam){
   vec2 p = uv*asp;
   vec2 dB = p - vec2(.606,.80)*asp;
   float bowZone = exp(-dot(dB,dB)/.024);
-  float bow = 1. + 1.8*bowZone;
-  vec2 q = vec2(p.x*5.2 - uT*uWaterSpeed*2.4, p.y*22. + sin(p.x*7. - uT*2.1)*.30);
+  float bow = 1. + 1.65*bowZone;
+  vec2 q = vec2(p.x*5.2 - uT*uWaterSpeed*2.2, p.y*22. + sin(p.x*7. - uT*.85)*.25);
   vec2 n = vec2(fbm(q), fbm(q+vec2(7.7,3.1))) - .5;
-  float surge = sin(p.x*18. - uT*3.6 + p.y*9.)*.5 + .5;
-  foam = m * (bowZone * surge * 1.15 + max(n.y, 0.) * .55);
-  return (n*2.2 + vec2(surge*.45 - .22, sin(p.x*12. - uT*2.6)*.22))*uWater/uTex * bow * m;
+  float surge = sin(p.x*16. - uT*1.3 + p.y*8.)*.5 + .5;
+  foam = m * (bowZone * surge * .9 + max(n.y, 0.) * .38);
+  return (n*2.1 + vec2(surge*.35 - .17, sin(p.x*11. - uT*1.05)*.18))*uWater/uTex * bow * m;
 }
 
 void main(){
@@ -119,20 +119,21 @@ void main(){
   vec2 off = (smoke(uv,ms,msShade) + water(uv,mw,mFoam)) * uAmt;
   vec4 c = texture(uImg, uv + off);
 
-  // Живая игра светотени в клубах дыма и солнечные блики на волнах / буруне
-  c.rgb *= 1. - uAmt * msShade * .36;
-  c.rgb += uAmt * mFoam * vec3(1., .90, .72) * .30;
+  // Деликатная светотень в клубах дыма и солнечные блики на волнах / буруне
+  c.rgb *= 1. - uAmt * msShade * .24;
+  c.rgb += uAmt * mFoam * vec3(1., .90, .72) * .18;
 
-  // Отчётливое живое мерцание иллюминаторов и палубных огней
-  vec2 w = texture(uWin, uv).rg;
-  float wi = smoothstep(.04, .40, w.r), ph = w.g/max(w.r,.004);
-  float s1 = .5 + .5*sin(uT*(2.4+3.2*fract(ph*13.7)) + ph*40.);
-  float s2 = .5 + .5*sin(uT*(0.85+1.3*fract(ph*7.3)) + ph*91.);
-  float f = pow(s1 * (.5 + .5*s2), 1.25);
-  float act = step(1.-uFlick, fract(ph*29.3));
-  float g = mix(.9 + .18*sin(uT*1.3 + ph*17.), mix(.08,2.35,f), act);
+  // Спокойное ламповое мерцание кают (без деления w.g/w.r — фаза читается точно через texelFetch)
+  float wi = texture(uWin, uv).r;
+  ivec2 winCoord = clamp(ivec2(uv * uTex), ivec2(0), ivec2(uTex) - ivec2(1));
+  float ph = texelFetch(uWin, winCoord, 0).g;
+  float act = step(.01, ph) * step(1.-uFlick, fract(ph*29.3));
+  float s1 = .5 + .5*sin(uT*(1.1 + 1.4*fract(ph*13.7)) + ph*40.);
+  float s2 = .5 + .5*sin(uT*(0.45 + 0.65*fract(ph*7.3)) + ph*91.);
+  float f = s1 * (.6 + .4*s2);
+  float g = mix(1., mix(.52, 1.38, f), act);
   c.rgb *= 1. + uAmt*wi*(g-1.);
-  c.rgb += uAmt*wi*pow(f,1.15)*act*vec3(1.,.76,.35)*.72;
+  c.rgb += uAmt*wi*max(g-1.,0.)*vec3(1., .78, .42)*.34;
 
   if(uDebug==1) c.rgb = mix(c.rgb, vec3(ms,wi,mw), .55*max(max(ms,wi),mw));
   o = vec4(c.rgb,1.);
@@ -205,25 +206,56 @@ void main(){
       for (const i of px) P0[i] = ph;
     }
 
-    const filt = (src, max) => {
+    // Мягкая круглая маска яркости (крест + мягкий гаусс) и плоское Voronoi-расширение фазы без смешения краёв
+    const dilateCross = (src) => {
+      const dst = new Float32Array(src.length);
+      for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+        const i = y * bw + x;
+        let v = src[i];
+        if (x > 0) v = Math.max(v, src[i - 1]);
+        if (x + 1 < bw) v = Math.max(v, src[i + 1]);
+        if (y > 0) v = Math.max(v, src[i - bw]);
+        if (y + 1 < bh) v = Math.max(v, src[i + bw]);
+        dst[i] = v;
+      }
+      return dst;
+    };
+    const blurSoft = (src) => {
       const dst = new Float32Array(src.length);
       for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
         let acc = 0;
         for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
           const nx = Math.min(bw - 1, Math.max(0, x + dx)), ny = Math.min(bh - 1, Math.max(0, y + dy));
-          const v = src[ny * bw + nx]; acc = max ? Math.max(acc, v) : acc + v;
+          const wt = (dx === 0 && dy === 0) ? 4 : (dx === 0 || dy === 0) ? 2 : 1;
+          acc += src[ny * bw + nx] * wt;
         }
-        dst[y * bw + x] = max ? acc : acc / 9;
+        dst[y * bw + x] = acc / 16;
       }
       return dst;
     };
-    const Bb = filt(filt(filt(filt(filt(B, true), true), true), false), false);
-    const Pb = filt(filt(filt(filt(filt(P0, true), true), true), false), false);
+    const propagatePhase = (src) => {
+      const dst = new Float32Array(src);
+      for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+        const i = y * bw + x;
+        if (src[i] > 0) continue;
+        let ph = 0;
+        if (x > 0 && src[i - 1] > 0) ph = src[i - 1];
+        else if (x + 1 < bw && src[i + 1] > 0) ph = src[i + 1];
+        else if (y > 0 && src[i - bw] > 0) ph = src[i - bw];
+        else if (y + 1 < bh && src[i + bw] > 0) ph = src[i + bw];
+        if (ph > 0) dst[i] = ph;
+      }
+      return dst;
+    };
+
+    const Bb = blurSoft(blurSoft(dilateCross(dilateCross(B))));
+    let Pp = P0;
+    for (let pass = 0; pass < 4; pass++) Pp = propagatePhase(Pp);
 
     const out = new Uint8Array(W * H * 2);
     for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
       const i = y * bw + x, o = ((y + y0) * W + x + x0) * 2;
-      out[o] = Math.min(255, Bb[i] * 255); out[o + 1] = Math.min(255, Pb[i] * 255);
+      out[o] = Math.min(255, Bb[i] * 255); out[o + 1] = Math.min(255, Pp[i] * 255);
     }
     return { data: out, W, H };
   }
