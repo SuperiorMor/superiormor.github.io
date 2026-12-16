@@ -26,8 +26,8 @@
       [[2126, 204], [2335, 134]],
       [[2214, 246], [2350, 186]],
     ],
-    smoke: { amp: 12, scale: 7.2, speed: 0.55 },
-    water: { ampX: 7.5, ampY: 2.8, speed: 0.32 },
+    smoke: { amp: 24, scale: 6.2, speed: 0.9 },
+    water: { ampX: 30, ampY: 11, speed: 0.85 },
     windows: {
       // Полигоны реального расположения иллюминаторов корпуса и огней прогулочной палубы
       regions: [
@@ -35,7 +35,7 @@
         [[2025, 336], [2395, 386], [2395, 442], [2025, 396]],
       ],
       minLum: 148, minWarm: 32, minContrast: 18, maxArea: 260,
-      flickerShare: 0.6,
+      flickerShare: 0.72,
     },
   };
 
@@ -73,8 +73,8 @@ float fbm(vec2 p){
 }
 
 // Дым: смещение сэмпла вдоль реальных шлейфов. У верхушки трубы и вне шлейфа смещение = 0.
-vec2 smoke(vec2 uv, out float m){
-  m = 0.; vec2 off = vec2(0.);
+vec2 smoke(vec2 uv, out float m, out float shade){
+  m = 0.; shade = 0.; vec2 off = vec2(0.);
   vec2 asp = vec2(uAspect,1.), p = uv*asp;
   for(int i=0;i<3;i++){
     vec2 a = uPlume[i].xy*asp, b = uPlume[i].zw*asp;
@@ -85,16 +85,16 @@ vec2 smoke(vec2 uv, out float m){
     float mi = (1.-smoothstep(r*.42,r,dist)) * smoothstep(.04,.32,h) * (1.-smoothstep(.74,1.,h));
     vec2 q = p*uSmokeScale - d*uT*uSmokeSpeed;
     vec2 n = vec2(fbm(q), fbm(q+vec2(5.2,1.3))) - .5;
-    vec2 v = n*2. + d*sin(h*14. - uT*1.6)*.35;
-    off += v*mi; m = max(m,mi);
+    vec2 v = n*2.1 + d*(.35 + .55*sin(h*12. - uT*2.2));
+    off += v*mi; m = max(m,mi); shade += n.x*mi;
   }
   float fr = (1.-smoothstep(.895,.925,uv.x)) * smoothstep(.06,.11,uv.y);
-  m *= fr;
+  m *= fr; shade *= fr;
   return off*fr*uSmokeAmp/uTex;
 }
 
 // Вода: ниже ватерлинии и перед носом; корпус и золотой орнамент в правом нижнем углу исключены.
-vec2 water(vec2 uv, out float m){
+vec2 water(vec2 uv, out float m, out float foam){
   float lineY = mix(.836,.772, clamp((uv.x-.614)/.314,0.,1.));
   float hull = smoothstep(.612,.622,uv.x) * (1.-smoothstep(lineY,lineY+.018,uv.y));
   vec2 asp = vec2(uAspect,1.);
@@ -103,26 +103,35 @@ vec2 water(vec2 uv, out float m){
   m = (1.-hull) * smoothstep(.730,.772,uv.y) * (1.-smoothstep(.945,.968,uv.y)) * (1.-smoothstep(.935,.965,uv.x)) * ornClear;
   vec2 p = uv*asp;
   vec2 dB = p - vec2(.606,.80)*asp;
-  float bow = 1. + 1.25*exp(-dot(dB,dB)/.012);
-  vec2 q = vec2(p.x*3. - uT*uWaterSpeed, p.y*34. + uT*.15);
+  float bowZone = exp(-dot(dB,dB)/.02);
+  float bow = 1. + 1.35*bowZone;
+  vec2 q = vec2(p.x*7.5 - uT*uWaterSpeed*2.1, p.y*32. + sin(p.x*9. - uT*1.6)*.22);
   vec2 n = vec2(fbm(q), fbm(q+vec2(7.7,3.1))) - .5;
-  return n*2.*uWater/uTex * bow * m;
+  float surge = sin(p.x*22. - uT*3.1 + p.y*8.)*.5 + .5;
+  foam = m * (bowZone * surge * .85 + max(n.y, 0.) * .35);
+  return (n*2. + vec2(surge*.3 - .15, 0.))*uWater/uTex * bow * m;
 }
 
 void main(){
   vec2 uv = (vS - uArea.xy)/uArea.zw;
-  float ms, mw;
-  vec2 off = (smoke(uv,ms) + water(uv,mw)) * uAmt;
+  float ms, msShade, mw, mFoam;
+  vec2 off = (smoke(uv,ms,msShade) + water(uv,mw,mFoam)) * uAmt;
   vec4 c = texture(uImg, uv + off);
 
+  // Живая игра светотени в клубах дыма и солнечные блики на волнах / буруне
+  c.rgb *= 1. - uAmt * msShade * .18;
+  c.rgb += uAmt * mFoam * vec3(.98, .86, .68) * .14;
+
+  // Отчётливое живое мерцание иллюминаторов
   vec2 w = texture(uWin, uv).rg;
-  float wi = min(1., w.r*1.6), ph = w.g/max(w.r,.004);
-  float f = .5 + .5*sin(uT*(1.2+1.6*fract(ph*13.7)) + ph*40.);
-  f *= .65 + .35*sin(uT*.41 + ph*91.);
+  float wi = smoothstep(.08, .55, w.r), ph = w.g/max(w.r,.004);
+  float s1 = .5 + .5*sin(uT*(2.2+2.8*fract(ph*13.7)) + ph*40.);
+  float s2 = .5 + .5*sin(uT*(0.75+1.1*fract(ph*7.3)) + ph*91.);
+  float f = pow(s1 * (.55 + .45*s2), 1.35);
   float act = step(1.-uFlick, fract(ph*29.3));
-  float g = mix(1., mix(.6,1.15,f), act);
+  float g = mix(1., mix(.18,1.95,f), act);
   c.rgb *= 1. + uAmt*wi*(g-1.);
-  c.rgb += uAmt*wi*max(g-1.,0.)*vec3(1.,.72,.38)*.5;
+  c.rgb += uAmt*wi*max(g-1.,0.)*vec3(1.,.72,.34)*.55;
 
   if(uDebug==1) c.rgb = mix(c.rgb, vec3(ms,wi,mw), .55*max(max(ms,wi),mw));
   o = vec4(c.rgb,1.);
@@ -207,7 +216,8 @@ void main(){
       }
       return dst;
     };
-    const Bb = filt(filt(B, true), false), Pb = filt(filt(P0, true), false);
+    const Bb = filt(filt(filt(filt(B, true), true), false), false);
+    const Pb = filt(filt(filt(filt(P0, true), true), false), false);
 
     const out = new Uint8Array(W * H * 2);
     for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
@@ -265,25 +275,24 @@ void main(){
     const loc = gl.getAttribLocation(prog, 'aPos');
     gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
-    const makeTex = (unit) => {
+    const makeTex = (unit, mipmap = true) => {
       const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mipmap ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
       return t;
     };
-    makeTex(0);
+    makeTex(0, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
     gl.generateMipmap(gl.TEXTURE_2D);
 
-    makeTex(1);
+    makeTex(1, false);
     const mask = buildWindowMask(im, cfg.windows);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     if (mask) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, mask.W, mask.H, 0, gl.RG, gl.UNSIGNED_BYTE, mask.data);
     else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, 1, 1, 0, gl.RG, gl.UNSIGNED_BYTE, new Uint8Array(2));
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-    gl.generateMipmap(gl.TEXTURE_2D);
 
     const U = n => gl.getUniformLocation(prog, n);
     gl.uniform1i(U('uImg'), 0); gl.uniform1i(U('uWin'), 1);
