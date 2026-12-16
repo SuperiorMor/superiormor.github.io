@@ -1965,7 +1965,8 @@
           if (introRetired || !introSettled) return;
           const introSection = document.getElementById("introSection");
           const unisonSection = document.getElementById("unisonSection");
-          if (!introSection || !unisonSection) return;
+          const unisonAnchor = unisonSection ? unisonSection.querySelector(".unison-banner") || unisonSection : null;
+          if (!introSection || !unisonSection || !unisonAnchor) return;
 
           // Wait until the burned note completely clears the viewport top so Unison stays pinned at 0px delta
           const rect = introSection.getBoundingClientRect();
@@ -1973,13 +1974,13 @@
 
           introRetired = true;
           const curY = window.scrollY || window.pageYOffset || 0;
-          const unisonDocBefore = curY + unisonSection.getBoundingClientRect().top;
+          const unisonDocBefore = curY + unisonAnchor.getBoundingClientRect().top;
 
           introSection.style.display = "none";
           unisonSection.classList.add("is-first-block");
 
           const actualYNow = window.scrollY || window.pageYOffset || 0;
-          const unisonDocAfter = actualYNow + unisonSection.getBoundingClientRect().top;
+          const unisonDocAfter = actualYNow + unisonAnchor.getBoundingClientRect().top;
           const layoutDelta = Math.max(0, unisonDocBefore - unisonDocAfter);
           const newScrollY = Math.max(0, Math.round(curY - layoutDelta));
           const deltaShift = curY - newScrollY;
