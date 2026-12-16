@@ -4,7 +4,41 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SUPERIOR•MOR</title>
+    <meta
+      name="description"
+      content="SUPERIOR•MOR — книга Unison, Крымский дневник, песни, видео и длинные тексты, которые не уместились в Telegram."
+    />
+    <meta name="theme-color" content="#1b252a" />
+    <link rel="canonical" href="https://superiormor.ru/" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+    <link rel="icon" type="image/png" sizes="120x120" href="/favicon-120x120.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SUPERIOR•MOR" />
+    <meta property="og:locale" content="ru_RU" />
+    <meta property="og:url" content="https://superiormor.ru/" />
+    <meta property="og:title" content="SUPERIOR•MOR" />
+    <meta
+      property="og:description"
+      content="SUPERIOR•MOR — книга Unison, Крымский дневник, песни, видео и длинные тексты, которые не уместились в Telegram."
+    />
+    <meta property="og:image" content="https://superiormor.ru/assets/og-home.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "SUPERIOR•MOR",
+        "url": "https://superiormor.ru/",
+        "inLanguage": "ru"
+      }
+    </script>
     <link rel="stylesheet" href="/assets/vinyl-bar.css" />
     <script>
       if ("scrollRestoration" in history) {
@@ -494,6 +528,12 @@
         box-shadow: 0 24px 48px rgba(0, 0, 0, 0.42);
       }
 
+      .unison-banner__media {
+        position: absolute;
+        inset: 0;
+        transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
       .unison-banner__bg {
         position: absolute;
         inset: 0;
@@ -501,11 +541,19 @@
         height: 100%;
         object-fit: cover;
         object-position: 78% center;
-        transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
       }
 
-      .unison-banner:hover .unison-banner__bg,
-      .unison-banner:focus-visible .unison-banner__bg {
+      .unison-banner__fx {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      .unison-banner:hover .unison-banner__media,
+      .unison-banner:focus-visible .unison-banner__media {
         transform: scale(1.022);
       }
 
@@ -897,14 +945,18 @@
       </section>
 
       <section class="unison-section" id="unisonSection" aria-label="Unison">
-        <a class="unison-banner" href="/unison/">
-          <img
-            class="unison-banner__bg"
-            src="/assets/unison-banner.jpg"
-            width="3754"
-            height="1056"
-            alt="Unison — океанский лайнер на фоне заката"
-          />
+        <a class="unison-banner" id="unisonBanner" href="/unison/">
+          <div class="unison-banner__media">
+            <img
+              class="unison-banner__bg"
+              id="unisonBannerImg"
+              src="/assets/unison-banner.jpg"
+              width="3754"
+              height="1056"
+              alt="Unison — океанский лайнер на фоне заката"
+            />
+            <canvas class="unison-banner__fx" id="unisonBannerFx" aria-hidden="true"></canvas>
+          </div>
           <div class="unison-banner__content">
             <div class="unison-banner__kicker">Книга</div>
             <h2 class="unison-banner__title">UNISON</h2>
@@ -2312,6 +2364,357 @@
           });
         }
 
+        function initUnisonBannerFx() {
+          const banner = document.getElementById("unisonBanner");
+          const img = document.getElementById("unisonBannerImg");
+          const fxCanvas = document.getElementById("unisonBannerFx");
+          if (!banner || !img || !fxCanvas || reducedMotion) return;
+
+          const fctx = fxCanvas.getContext("2d", { alpha: true });
+          if (!fctx) return;
+
+          let srcCanvas = null;
+          let srcW = 0;
+          let srcH = 0;
+          let ready = false;
+
+          let isHovered = false;
+          let hoverMix = 0;
+          let animTime = 0;
+          let lastTs = 0;
+          let fxRaf = null;
+          let cssW = 0;
+          let cssH = 0;
+          let dpr = 1;
+
+          // Exact mouth centers & trailing directions for the 3 painted funnels only (never sky center)
+          const FUNNELS = [
+            { x: 0.783, y: 0.219, r: 0.0125, len: 0.145, angle: -0.44, speed: 0.30, puffs: 14 },
+            { x: 0.827, y: 0.290, r: 0.0098, len: 0.115, angle: -0.42, speed: 0.26, puffs: 12 },
+            { x: 0.861, y: 0.348, r: 0.0076, len: 0.090, angle: -0.40, speed: 0.23, puffs: 10 },
+          ];
+
+          // Bow foam particles sweeping rightward along waterline as the liner sails left
+          const BOW_WISPS = Array.from({ length: 26 }, (_, i) => ({
+            phaseOffset: i / 26,
+            speed: 0.22 + ((i * 37) % 100) / 100 * 0.14,
+            lane: ((i * 53) % 100) / 100,
+            sizeScale: 0.65 + ((i * 29) % 100) / 100 * 0.75,
+          }));
+
+          // Detected real warm cabin/porthole windows from the painting
+          const portholes = [];
+
+          function prepareSource() {
+            if (ready || !img.complete || img.naturalWidth === 0) return;
+            const natW = img.naturalWidth;
+            const natH = img.naturalHeight;
+            srcW = 1400;
+            srcH = Math.max(100, Math.round((natH / natW) * srcW));
+
+            srcCanvas = document.createElement("canvas");
+            srcCanvas.width = srcW;
+            srcCanvas.height = srcH;
+            const sctx = srcCanvas.getContext("2d", { willReadFrequently: true });
+            if (!sctx) return;
+            sctx.drawImage(img, 0, 0, srcW, srcH);
+
+            try {
+              const data = sctx.getImageData(0, 0, srcW, srcH).data;
+              const minX = Math.floor(0.602 * srcW);
+              const maxX = Math.floor(0.922 * srcW);
+              const minY = Math.floor(0.375 * srcH);
+              const maxY = Math.floor(0.695 * srcH);
+
+              const getLum = (x, y) => {
+                const idx = (y * srcW + x) * 4;
+                return 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+              };
+
+              for (let y = minY; y < maxY; y++) {
+                for (let x = minX; x < maxX; x++) {
+                  const idx = (y * srcW + x) * 4;
+                  const r = data[idx];
+                  const b = data[idx + 2];
+                  if (r - b < 28) continue;
+                  const lum = 0.299 * r + 0.587 * data[idx + 1] + 0.114 * b;
+                  if (lum < 176) continue;
+
+                  if (
+                    getLum(x - 1, y) > lum ||
+                    getLum(x + 1, y) > lum ||
+                    getLum(x, y - 1) > lum ||
+                    getLum(x, y + 1) > lum
+                  ) {
+                    continue;
+                  }
+
+                  const nx = x / srcW;
+                  const ny = y / srcH;
+                  let tooClose = false;
+                  for (let k = 0; k < portholes.length; k++) {
+                    const p = portholes[k];
+                    const dx = nx - p.nx;
+                    const dy = (ny - p.ny) * (srcH / srcW);
+                    if (dx * dx + dy * dy < 0.0085 * 0.0085) {
+                      tooClose = true;
+                      break;
+                    }
+                  }
+                  if (tooClose) continue;
+
+                  const idxSeed = portholes.length;
+                  portholes.push({
+                    nx,
+                    ny,
+                    active: idxSeed % 5 < 3, // flicker ~60% of cabin windows organically
+                    freq: 1.5 + ((idxSeed * 43) % 100) / 100 * 2.8,
+                    phase: ((idxSeed * 71) % 100) / 100 * Math.PI * 2,
+                    radius: 0.0014 + ((idxSeed * 19) % 100) / 100 * 0.001,
+                  });
+                }
+              }
+            } catch (_e) {
+              // Ignore if canvas pixel read is blocked
+            }
+            ready = true;
+          }
+
+          function syncCanvasSize() {
+            const rect = banner.getBoundingClientRect();
+            const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+            const nextW = Math.max(1, Math.round(rect.width));
+            const nextH = Math.max(1, Math.round(rect.height));
+            if (nextW !== cssW || nextH !== cssH || nextDpr !== dpr) {
+              cssW = nextW;
+              cssH = nextH;
+              dpr = nextDpr;
+              fxCanvas.width = Math.round(cssW * dpr);
+              fxCanvas.height = Math.round(cssH * dpr);
+            }
+          }
+
+          function parseObjectPos(str) {
+            const parts = String(str || "78% 50%").trim().split(/\s+/);
+            const parseOne = (val, fallback) => {
+              if (!val) return fallback;
+              if (val.endsWith("%")) return parseFloat(val) / 100;
+              if (val === "left" || val === "top") return 0;
+              if (val === "right" || val === "bottom") return 1;
+              if (val === "center") return 0.5;
+              return fallback;
+            };
+            return [parseOne(parts[0], 0.78), parseOne(parts[1], 0.5)];
+          }
+
+          function renderFrame() {
+            prepareSource();
+            syncCanvasSize();
+            fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            fctx.clearRect(0, 0, cssW, cssH);
+            if (!ready || hoverMix <= 0.001) return;
+
+            const natW = img.naturalWidth || 3754;
+            const natH = img.naturalHeight || 1056;
+            const scale = Math.max(cssW / natW, cssH / natH);
+            const drawW = natW * scale;
+            const drawH = natH * scale;
+            const [posX, posY] = parseObjectPos(window.getComputedStyle(img).objectPosition);
+            const ox = (cssW - drawW) * posX;
+            const oy = (cssH - drawH) * posY;
+
+            const px = (nx) => ox + nx * drawW;
+            const py = (ny) => oy + ny * drawH;
+
+            // 1. Water ripples & bow wake (strictly clipped below waterline and clear of golden corners)
+            fctx.save();
+            fctx.beginPath();
+            fctx.moveTo(px(0.22), py(0.75));
+            fctx.lineTo(px(0.605), py(0.765));
+            fctx.lineTo(px(0.885), py(0.735));
+            fctx.lineTo(px(0.885), py(0.76));
+            fctx.lineTo(px(0.855), py(0.83));
+            fctx.lineTo(px(0.845), py(0.945));
+            fctx.lineTo(px(0.22), py(0.945));
+            fctx.closePath();
+            fctx.clip();
+
+            // Subtle cyclic ocean drift from left -> right (relative to bow sailing left)
+            const stripCount = 16;
+            const waterTopN = 0.765;
+            const waterBotN = 0.94;
+            const stripNH = (waterBotN - waterTopN) / stripCount;
+
+            for (let pass = 0; pass < 2; pass++) {
+              const passPhase = (animTime * 0.22 + pass * 0.5) % 1;
+              const passEnv = Math.sin(passPhase * Math.PI);
+              for (let s = 0; s < stripCount; s++) {
+                const ny0 = waterTopN + s * stripNH;
+                const rowDepth = s / stripCount;
+                const edgeFade = Math.sin(((s + 0.5) / stripCount) * Math.PI);
+                const driftX = (passPhase - 0.5) * (8 + rowDepth * 14);
+                const bobY = Math.sin(animTime * 1.9 + s * 0.75 + pass * 2.0) * (0.9 + rowDepth * 1.4);
+
+                fctx.globalAlpha = hoverMix * 0.34 * passEnv * (0.45 + 0.55 * edgeFade);
+                fctx.drawImage(
+                  srcCanvas,
+                  srcW * 0.22,
+                  srcH * ny0,
+                  srcW * 0.67,
+                  srcH * (stripNH * 1.65),
+                  px(0.22) + driftX,
+                  py(ny0) + bobY,
+                  drawW * 0.67,
+                  drawH * (stripNH * 1.65)
+                );
+              }
+            }
+
+            // Moving painterly foam wisps breaking at bow & sliding right past the hull
+            for (let i = 0; i < BOW_WISPS.length; i++) {
+              const w = BOW_WISPS[i];
+              const p = (w.phaseOffset + animTime * w.speed) % 1;
+              const env = Math.sin(p * Math.PI);
+              const baseNx = 0.602 + p * 0.255;
+              const spreadDown = w.lane * p * 0.095 + Math.sin(p * 6.0 + i) * 0.004;
+              const baseNy = 0.788 - p * 0.032 + spreadDown;
+              const rx = drawW * (0.008 + p * 0.022) * w.sizeScale;
+              const ry = drawH * (0.007 + p * 0.015) * w.sizeScale;
+              const cx = px(baseNx);
+              const cy = py(baseNy);
+
+              const grad = fctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(rx, ry));
+              const alpha = hoverMix * env * 0.34;
+              grad.addColorStop(0, `rgba(245, 229, 204, ${alpha.toFixed(3)})`);
+              grad.addColorStop(0.55, `rgba(218, 192, 158, ${(alpha * 0.45).toFixed(3)})`);
+              grad.addColorStop(1, "rgba(218, 192, 158, 0)");
+
+              fctx.globalAlpha = 1;
+              fctx.fillStyle = grad;
+              fctx.save();
+              fctx.translate(cx, cy);
+              fctx.scale(1.6, 0.55);
+              fctx.beginPath();
+              fctx.arc(0, 0, Math.max(rx, ry) * 0.65, 0, Math.PI * 2);
+              fctx.fill();
+              fctx.restore();
+            }
+            fctx.restore();
+
+            // 2. Three subtle drifting smoke plumes strictly from the 3 funnel mouths
+            fctx.save();
+            for (let fIdx = 0; fIdx < FUNNELS.length; fIdx++) {
+              const f = FUNNELS[fIdx];
+              const dirX = Math.cos(f.angle);
+              const dirY = Math.sin(f.angle);
+              for (let i = 0; i < f.puffs; i++) {
+                const p = (i / f.puffs + animTime * f.speed) % 1;
+                const env = Math.sin(p * Math.PI);
+                const dist = p * f.len;
+                const curl = Math.sin(p * 6.8 + i * 1.4 + fIdx) * 0.0042 * (0.35 + p);
+                const nx = f.x + dirX * dist - dirY * curl;
+                const ny = f.y + dirY * dist + dirX * curl;
+
+                // Keep smoke strictly inside right trail zone and below top frame border
+                if (nx < 0.765 || nx > 0.945 || ny < 0.065) continue;
+
+                const rad = drawW * f.r * (0.9 + p * 2.15);
+                const cx = px(nx);
+                const cy = py(ny);
+                const alpha = hoverMix * env * (i % 3 === 0 ? 0.32 : 0.24);
+
+                const g = fctx.createRadialGradient(cx, cy, rad * 0.1, cx, cy, rad);
+                if (i % 3 === 1) {
+                  g.addColorStop(0, `rgba(74, 52, 38, ${alpha.toFixed(3)})`);
+                  g.addColorStop(0.55, `rgba(92, 65, 47, ${(alpha * 0.55).toFixed(3)})`);
+                  g.addColorStop(1, "rgba(92, 65, 47, 0)");
+                } else {
+                  g.addColorStop(0, `rgba(26, 19, 16, ${alpha.toFixed(3)})`);
+                  g.addColorStop(0.55, `rgba(42, 30, 24, ${(alpha * 0.5).toFixed(3)})`);
+                  g.addColorStop(1, "rgba(42, 30, 24, 0)");
+                }
+                fctx.fillStyle = g;
+                fctx.beginPath();
+                fctx.arc(cx, cy, rad, 0, Math.PI * 2);
+                fctx.fill();
+              }
+            }
+            fctx.restore();
+
+            // 3. Subtle flickering cabin portholes & promenade lights on the ship
+            fctx.save();
+            for (let i = 0; i < portholes.length; i++) {
+              const l = portholes[i];
+              if (!l.active) continue;
+              const wave =
+                Math.sin(animTime * l.freq + l.phase) * 0.55 +
+                Math.sin(animTime * (l.freq * 1.71) + l.phase * 1.9) * 0.45;
+              const cx = px(l.nx);
+              const cy = py(l.ny);
+              const rad = Math.max(2.2, drawW * l.radius);
+
+              if (wave > 0.08) {
+                fctx.globalCompositeOperation = "lighter";
+                const alpha = hoverMix * Math.min(0.65, wave * 0.62);
+                const g = fctx.createRadialGradient(cx, cy, 0, cx, cy, rad * 2.2);
+                g.addColorStop(0, `rgba(255, 228, 162, ${alpha.toFixed(3)})`);
+                g.addColorStop(0.5, `rgba(240, 178, 92, ${(alpha * 0.42).toFixed(3)})`);
+                g.addColorStop(1, "rgba(240, 178, 92, 0)");
+                fctx.fillStyle = g;
+                fctx.beginPath();
+                fctx.arc(cx, cy, rad * 2.2, 0, Math.PI * 2);
+                fctx.fill();
+              } else if (wave < -0.22) {
+                fctx.globalCompositeOperation = "source-over";
+                const alpha = hoverMix * Math.min(0.45, (-wave - 0.22) * 0.55);
+                fctx.fillStyle = `rgba(34, 21, 16, ${alpha.toFixed(3)})`;
+                fctx.beginPath();
+                fctx.arc(cx, cy, rad * 1.05, 0, Math.PI * 2);
+                fctx.fill();
+              }
+            }
+            fctx.restore();
+          }
+
+          function stepFx(ts) {
+            if (!lastTs) lastTs = ts;
+            const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+            lastTs = ts;
+
+            const targetMix = isHovered ? 1 : 0;
+            hoverMix += (targetMix - hoverMix) * Math.min(1, dt * (isHovered ? 3.2 : 4.2));
+            if (isHovered || hoverMix > 0.002) {
+              animTime += dt;
+              renderFrame();
+              fxRaf = window.requestAnimationFrame(stepFx);
+            } else {
+              hoverMix = 0;
+              renderFrame();
+              fxRaf = null;
+              lastTs = 0;
+            }
+          }
+
+          function startFx() {
+            isHovered = true;
+            if (fxRaf === null) {
+              lastTs = 0;
+              fxRaf = window.requestAnimationFrame(stepFx);
+            }
+          }
+
+          function stopFx() {
+            isHovered = false;
+          }
+
+          banner.addEventListener("pointerenter", startFx);
+          banner.addEventListener("pointerleave", stopFx);
+          banner.addEventListener("focusin", startFx);
+          banner.addEventListener("focusout", stopFx);
+          if (img.complete) prepareSource();
+          else img.addEventListener("load", prepareSource, { once: true });
+        }
+
         function initVinylBar() {
           if (typeof window.createVinylBar !== "function") return;
           vinylBarApi = window.createVinylBar({
@@ -2431,6 +2834,7 @@
               window.addEventListener("wheel", onWheelSlow, { passive: false });
             }
             initLetterBurn();
+            initUnisonBannerFx();
             initVinylBar();
             if (vinylBarApi) {
               vinylBarApi.reveal();
@@ -2450,6 +2854,7 @@
             wordmark.classList.add("is-revealed");
             setupHeroVideo();
             initLetterBurn();
+            initUnisonBannerFx();
             initVinylBar();
             return;
           }
@@ -2469,6 +2874,7 @@
 
           setupHeroVideo();
           initLetterBurn();
+          initUnisonBannerFx();
           initVinylBar();
         }
 
